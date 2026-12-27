@@ -32,6 +32,12 @@ Also consult [byte slices](https://pkg.go.dev/bytes), [hash state](https://pkg.g
 
 Use [testing/synctest](https://pkg.go.dev/testing/synctest) for deterministic timer and cancellation tests with in-memory events. Keep [real socket tests separate](adr/0002-poll-and-lifetime.md#timer-tests). Use [runtime.Callers](https://pkg.go.dev/runtime#Callers) only in opt-in [reference diagnostics](adr/0001-shared-buffers.md#reference-diagnostics). Defer [unique](https://pkg.go.dev/unique) pending measurements on bounded vocabularies. [Weak references](https://pkg.go.dev/weak) cannot enforce cache expiry or retained-byte budgets.
 
+### Go-only structured logging
+
+[ADR 0003](adr/0003-structured-logging.md) adds a standard-library-only core facade and adapter SPI in change 78. Use `context`, `io`, `time` and typed field values in the core. Evaluate and pin Uber Zap in `logging/zap`, rs/zerolog in `logging/zerolog`, and the same OpenTelemetry Trace API version in both adapter modules. Review direct and transitive Go 1.25 requirements and licenses in each module. This Go-only decision does not change the classification counts above.
+
+The root module must not import either adapter or OpenTelemetry. An external root-only client with `GOWORK=off` must have none of those modules in its module list, package dependencies or compiled binary. Importing one adapter opts into its logger and OTel Trace API only. Test JSON parity, level filtering, writer ownership and failure, neutral trace extraction, asynchronous context capture, disabled allocation behavior and concurrent use in the owning module.
+
 ## Capability index
 
 - [text-utilities](#text-utilities)
@@ -91,8 +97,8 @@ Use [testing/synctest](https://pkg.go.dev/testing/synctest) for deterministic ti
 | --- | --- | --- |
 | 1–2 | Direct | Use `crypto/md5` and `crypto/sha1` with `hash.Hash.Write` and `Sum` into sufficient caller storage in the specified legacy profiles. |
 | 3–6 | Direct | Use `crypto/hmac.New` with the selected hash. Construct a fresh MAC for a changed key. Check full results, incremental input and the long-key boundary. |
-| 7–9 | Direct | Use `encoding/base64.StdEncoding` with `Encode`, `Decode`, `EncodedLen` and `DecodedLen` for valid padded input and documented sizing. |
-| 10 | Adapt | Guard writes beyond the actual decoded count. Limit the supplied slice to the exact output extent for valid padded data and check both guard regions, including empty input. |
+| 7–9 | Direct | Use `encoding/base64.StdEncoding` with `AppendEncode`, `AppendDecode`, `EncodedLen` and `DecodedLen` for valid padded input and documented sizing. |
+| 10 | Adapt | Pass a zero-length view whose capacity is the writable destination extent to the append APIs. Use the actual returned length. The 05 tests verify both guard regions and the unused suffix, including empty input. |
 
 ## runtime-lifecycle
 
@@ -158,17 +164,17 @@ Use [testing/synctest](https://pkg.go.dev/testing/synctest) for deterministic ti
 
 | Requirements | Strategy | Reuse and remaining responsibility |
 | --- | --- | --- |
-| 1–4 | Adapt | Start with `crypto/tls.Config` and handshake contexts. Keep deadlines internal. Validate supported settings and callback policy. Resolve the default verification conflict before claiming compatibility. |
-| 5 | Direct | Use `tls.X509KeyPair`, `tls.Config.Certificates` and `x509.CertPool` for local identities and separate trust roots. |
-| 6 | Direct | Use `tls.Listen` or `tls.NewListener` over a bound `net.Listener` and inspect `Addr` for an ephemeral port. |
+| 1–4 | Adapt | Use `crypto/tls.Config` and handshake contexts. Own deadlines and validate supported settings and callback policy. Apply the [authenticated defaults](architecture.md#transport-ownership). |
+| 5 | Direct | Accept `tls.Certificate` and `x509.CertPool` values before negotiation for the local identity and separate trust roots. |
+| 6 | Direct | Bind a registered TCP listener, inspect its bound address, then wrap accepted sockets with `tls.Server`. |
 | 7–11 | Adapt | Use `tls.Conn.HandshakeContext` and `ConnectionState`. Map immediate and pending peer-local outcomes, endpoint information and separate verification flags. |
-| 12–13, 15 | Adapt | Use normal chain and identity checks, `x509` verification errors and `errors.As`. Reporting-only establishment remains an open policy decision. |
-| 14 | Adapt | Use `tls.Config.ServerName` for DNS SNI and omission for IP literals. An empty name with normal client verification and the independent verification profile require policy review. |
+| 12–13, 15 | Adapt | Require chain and identity checks before publication. Keep diagnostic flags, underlying verification errors and bounded status messages available on failure. |
+| 14 | Adapt | Use `tls.Config.ServerName` for DNS SNI. Omit the extension for an empty name or IP. Configurations that require native FIPS verification must use compatible SNI and reference identity. |
 | 16 | Adapt | Use `x509.Certificate.VerifyHostname` for SAN semantics and enforce the required wildcard suffix length on eligible identities. |
-| 17 | Direct | Use `tls.Config.ClientAuth` with `RequireAnyClientCert` or `RequireAndVerifyClientCert` as specified by the reviewed profile and configured client roots. |
-| 18 | Adapt | Use the state supplied to `tls.Config.VerifyConnection` for a socket-specific snapshot and extra veto. Include the local role. Bound the [handshake decision wait](adr/0002-poll-and-lifetime.md#blocking-operations-and-verification) by cancellation and the handshake deadline. Read `Conn.ConnectionState` only after handshake completion. Map earlier verification failures from handshake errors. |
-| 19 | Adapt | Accepted `tls.Conn` values outlive the listener. Verify both directions through the queue after listener close. |
-| 20–28 | Domain | Reuse `tls.Conn` plaintext I/O. Implement queued read continuation, retained suffixes, operation identity, partial sends and the specified close and EOF outcomes. |
+| 17 | Adapt | Use `tls.Config.ClientAuth` to verify any requested client certificate with configured roots. Reject an absent certificate when the policy requires one. |
+| 18 | Adapt | Use `tls.Config.VerifyConnection` or the completed backend state to build an independent snapshot before local establishment. Include the local role and attempt identity. Bound the [handshake decision wait](adr/0002-poll-and-lifetime.md#blocking-operations-and-verification) by cancellation and the handshake deadline. Apply a credentialed client's hook before selecting its client certificate. Map earlier verification failures from handshake errors. |
+| 19 | Adapt | Attach accepted `tls.Conn` values to independent active socket registrations. Both directions remain usable after listener close. |
+| 20–28 | Domain | Use `tls.Conn` with active socket budgets, directional deadlines, counted writes and read continuation. Preserve a plaintext suffix while continuing to read. Separate forced retirement from `CloseWrite` and distinguish raw EOF from a TLS closure alert. |
 
 ## dns-messages
 
@@ -176,7 +182,7 @@ Use [testing/synctest](https://pkg.go.dev/testing/synctest) for deterministic ti
 
 | Requirements | Strategy | Reuse and remaining responsibility |
 | --- | --- | --- |
-| 1–7, 10–15 | External | Evaluate `golang.org/x/net/dns/dnsmessage` for questions, compressed names, flags, sections and opaque records. Review dependency and bounds before writing a codec. |
+| 1–7, 10–15 | Domain | Evaluated the BSD-3-Clause `golang.org/x/net/dns/dnsmessage` v0.50.0 codec. Complete flag preservation, exact record extents, class-sensitive decoding and the SRV target profile call for a separate packet walk. The local codec uses `encoding/binary`, `netip` and counted name decoding without adding a dependency. [Candidate API](https://pkg.go.dev/golang.org/x/net@v0.50.0/dns/dnsmessage) |
 | 8–9 | Adapt | Use `bytes.Clone` or copy for borrowed payloads. Deep-copy retained sections selectively and preserve independently owned decoded storage. |
 | 16–20 | Domain | Traverse supported CNAME chains, filter and order typed addresses and limit caller results. `netip` can represent each address. |
 
@@ -196,10 +202,10 @@ Use [testing/synctest](https://pkg.go.dev/testing/synctest) for deterministic ti
 
 | Requirements | Strategy | Reuse and remaining responsibility |
 | --- | --- | --- |
-| 1–9 | Adapt | Evaluate `encoding/xml.Decoder` with `InputOffset` for structure and source spans. Preserve original names, quoted bytes and reference spellings. Accept exact-length input with no writable suffix. Enforce one root, borrowing and the specified whitespace and failure rules. |
-| 10–12 | Adapt | Use `append`, `copy` and `bytes.Clone` for ordered nodes and independent subtrees. Recursively duplicate nested data. |
+| 1–9 | Adapt | Use bounded source spans. The Go 1.25.0 `encoding/xml` probe rejected valid Fifth Edition names and normalized lexical fields. Preserve original names, quoted bytes and references from exact-length input. Enforce a single root, borrowing and the specified whitespace rules. |
+| 10–12 | Adapt | Use ordered slices and `bytes.Clone` to walk and duplicate detached subtrees with independent fields. |
 | 13–17 | Domain | Supply ASCII lookup rules, omitted versus empty values, sibling order and synchronous predicates on the tree. |
-| 18–22 | Adapt | Use bounded writes and optional `xml.Header` where compatible. `Write` validated lexical bytes without re-escaping stored references. Count bytes and omit the terminator. |
+| 18–22 | Adapt | Use bounded writes and the optional `xml.Header`. `MarshalTo` writes validated lexical bytes and preserves stored references. Count bytes and omit the terminator. |
 
 ## sip-uris
 
@@ -255,11 +261,13 @@ Use [testing/synctest](https://pkg.go.dev/testing/synctest) for deterministic ti
 | Requirements | Strategy | Reuse and remaining responsibility |
 | --- | --- | --- |
 | 1–6 | Domain | Own transport metadata, local loop classification, SIP framing and accepted versus immediate sends. Use `net` for addresses and the common framer for input. |
-| 7–10, 12–19 | Adapt | Consume datagrams and peer metadata directly. `UDPConn.ReadFromUDPAddrPort` may return mapped addresses on wildcard binds and omits socket address size. Preserve the observed family and packet length. Omit native address sizes. Track publication, socket transfer, receive count, pause, restart and held shutdown. |
+| 7–10, 12 | Adapt | Bound independent UDP readers by their socket reservations. Use `UDPConn.ReadFromUDPAddrPort` for the observed peer, including mapped addresses. Publish the exact selected SIP extent and preserve the original packet length and receive time. Keep configured publication separate from the actual bind. |
+| 13–17 | Adapt | Use `UDPConn` deadlines to retire managed reads and return the open socket through scoped paused access. Retained restart clears caller deadlines, and replacement updates bind and publication after registration succeeds. |
+| 18–19 | Adapt | Track graceful withdrawal and distinguish retained transport references from active receives. Close the UDP socket at destruction and wait for claimed state callbacks before endpoint module teardown. |
 | 11 | Direct | Send one prepared packet through the network layer with `UDPConn.WriteToUDPAddrPort` on an unconnected socket. |
 | 20–25 | Domain | Use the shared scheduler for loop transport delays, reflection, discard and failure injection. A stream pipe lacks these controls. |
-| 26–39 | Adapt | Use `net.ListenTCP`, `Dialer.DialContext` and `TCPConn` for the connection. Maintain SIP selection, reuse keys, establishment queue, idle timeout, automatic completion and held lifetimes. |
-| 40–49 | Adapt | Use `crypto/tls` over the stream path. Add SIP transport state, verification reporting, server-name reuse keys and queued failure handling. |
+| 26–39 | Adapt | Use `net.ListenTCP`, `Dialer.DialContext` and `TCPConn` through bounded active socket registrations. Maintain peer selection, provisional send admission, the ordered writer and idle and retirement events. Frame contiguous spans in bounded reader segments and account for pinned windows independently. |
+| 40–49 | Adapt | Use authenticated `crypto/tls` plaintext through the common stream path. Reuse only under the same immutable client policy and peer. Publish detached local verification diagnostics, contain queued failure and retain counted inline results on idle established streams. |
 
 ## sip-routing
 
@@ -297,7 +305,7 @@ Use [testing/synctest](https://pkg.go.dev/testing/synctest) for deterministic ti
 | 28–30 | Adapt | Recompute using the selected hash and compare validated equal-length proof bytes with `crypto/subtle.ConstantTimeCompare`. Keep credential and algorithm errors distinct. |
 | 31 | Application | The application decides authorization from verification results. No automatic response. |
 | 32–37 | Domain | Own single-use challenge continuations and the named Bearer compatibility fields independently of Digest renewal. |
-| 38 | External | Require a separately approved AKA backend for this optional profile. Algorithm names alone do not enable it. |
+| 38 | Adapt | Use the approved mobile MILENAGE profile with `crypto/aes`, authenticated token validation and an application sequence policy. Standard Digest and `crypto/hmac` produce the protocol responses under explicit opt-in and native Go policy. |
 | 39–40 | Application | Provide a scoped callback, retain credential data and propagate application refusal without a renewed request. |
 
 ## sip-non-invite-transactions

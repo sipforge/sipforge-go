@@ -1,0 +1,32 @@
+# Shared by the root module and the two logging adapter modules.
+version: "2"
+
+run:
+  go: "1.25.0"
+  tests: true
+
+linters:
+  default: standard
+  enable:
+    - errorlint
+    - misspell
+    - unconvert
+  settings:
+    misspell:
+      locale: US
+  exclusions:
+    rules:
+      # Allow deferred Close calls for test cleanup.
+      - path: '_test\.go$'
+        linters:
+          - errcheck
+        text: 'return value of `[^`]+\.Close` is not checked'
+        source: '^\s*defer\s+[\pL\p{Nd}_.]+\.Close\(\)'
+
+formatters:
+  enable:
+    - gofmt
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

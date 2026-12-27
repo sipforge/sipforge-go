@@ -1,0 +1,28 @@
+## Context
+
+The approved architecture separates REFER signaling from transfer action. Native event subscriber branches already handle an early NOTIFY, response ordering, timers, snapshot commitment and independent forks. Native notifiers already order an accepted response and following NOTIFY. REFER introduces a different initial method without SUBSCRIBE-style duration negotiation.
+
+## Goals / Non-Goals
+
+Provide implicit REFER client and server usage, legacy and fresh-dialog routing choices, media and status reporting, and validation of one referenced resource. The application owns authorization and the referenced action. Support generic Refer-Sub carriage within the implicit profile.
+
+## Decisions
+
+1. Register REFER in Allow and refer with message/sipfrag and fork support. The event package can refuse unmatched SUBSCRIBE with 403 and keep matching refresh and expiry-zero processing in the existing notifier lane.
+2. Use a fresh dialog unless the application selects reuse on an existing dialog whose peer target lacks a GRUU. A fresh dialog addressing an existing call carries Target-Dialog with recipient-oriented tags. A complete matching Target-Dialog can identify a retained dialog for application policy. Invalid or incomplete values do not confer authorization. A prepared REFER owns its Refer-To and Contact, offers message/sipfrag, and does not transmit until admission.
+3. Reuse native subscriber attempt, dialog fork, response and cancellation handling for the initial REFER. Its would-be subscription identity is the REFER CSeq. The first usage on a dialog can match an omitted notification identity or its exact CSeq; later uses require the exact CSeq. Refresh and removal always send that CSeq identity. An initial REFER success accepts both 200 and legacy 202 while exposing the actual response. Track the notifier's duration from NOTIFY separately from the REFER transaction.
+4. Reuse native server transaction admission and notifier sequencing. A valid referred resource is available to the application. Missing, malformed or repeated Refer-To yields 400. The application chooses when to send the 200 acceptance, supplies the local Contact and duration and promptly submits the first report. New notifier dialogs use an explicit GRUU. The initial response carries no generated Expires, and a request's Expires does not decide the lease.
+5. The status fragment has one SIP response line and optional permitted additional fields. Preserve raw counted bytes for the subscriber and project the embedded status independently from the NOTIFY disposition. Default version is 2.0. Commit snapshots per branch after accepted NOTIFY. The notifier can report ordinary provisional and final codes, and use the previously written report for current state. A normal final report uses terminated with reason noresource. Application progress may be coalesced during the one-second rate interval without delaying the first or terminal report.
+6. Reuse native preparation and send ownership. Initial legacy dialog reuse or fresh routing, subscription reports and action are separately observable. Native report teardown leaves the original call and action independent.
+
+## Go API
+
+- `transfer.Register` installs REFER and the implicit `refer` package on an existing `event.Service`. Registration publishes supported option, method and media together. `ServiceOptions.OnRefer` receives a borrowed request, an owned `*sip.URI` and the complete Target-Dialog key when it identifies a live branch. The callback decides whether to claim the request.
+- `Service.NewSubscriber` chooses the existing legacy dialog or a fresh dialog. `SubscriberOptions.Recipient` may specify the exact recipient separately. `PrepareRefer` takes a resource URI, extra request headers and an optional body. `SendRefer` uses the ordinary native transaction callback and send ownership. Its admitted CSeq becomes the independent report identity. A draft whose reserved CSeq has been advanced must be prepared again. Automatic Digest continuation is available on follow-up SUBSCRIBE, whose Event identity is separate from its transaction CSeq.
+- `Info`, `InfoFor`, `Branches`, and `StatusFor` expose state and committed reports. The notification callback supplies the application disposition and sees an owned copy of the incoming status before the native response. `PrepareSubscribe` and `SendSubscribe` prepare and submit refresh or removal for the chosen branch. A legacy initial NOTIFY with no lease requires an explicit interval on the first refresh or removal.
+- `Service.NewNotifier` takes an unanswered native REFER and a dialog with a local GRUU. `RespondRefer` submits acceptance. `PrepareReport`, `PrepareCurrent`, and `SendNotify` run reports independently. Native notification records the verified written body and timestamp before releasing the send slot. Coalescing an intermediate report consumes its draft. Final and automatic confirmation reports bypass the progress interval.
+- `ParseReferTo`, `NewReferToHeader`, `NewStatusBody`, and `ParseStatusFragment` operate on counted values. `StatusFragment` exposes the status, reason, media and original bytes. A fragment may include complete SIP fields and a body delimited and described by its headers.
+
+## Verification
+
+Test ordinary and query Refer-To forms and compact r, duplicates and missing fields, new GRUU versus legacy dialog reuse, recipient Target-Dialog tags and mismatch, exact initial fields and Contact, 200 generation and accepted received 202, received 403 before NOTIFY, early provisional and terminal reports, independent born forks, original raw SIP fragment and NOTIFY response, reported duration from NOTIFY, coalescing, and 403 unmatched refer refresh with exact REFER CSeq.

@@ -1,0 +1,44 @@
+# Design
+
+## Context
+
+This change implements [SIP routing requirements 1–14 and 29–36](../../../handoff/openspec/specs/sip-routing/spec.md). [RFC 3261 §12.2.1.1 and §18.2](https://www.rfc-editor.org/rfc/rfc3261.html#section-12.2.1.1), [RFC 3263 §4](https://www.rfc-editor.org/rfc/rfc3263.html#section-4), [RFC 3581 §4](https://www.rfc-editor.org/rfc/rfc3581.html#section-4) and [RFC 5630 §5.1.1](https://www.rfc-editor.org/rfc/rfc5630.html#section-5.1.1) define the routing and security boundaries. Reuse typed URIs, ordered SIP rows and endpoint-owned receive scopes.
+
+## Goals / Non-Goals
+
+- Calculate request and response candidates before name resolution or submission.
+- Preserve the original request routing values across reversible edits, and preserve incoming wire bytes when the parsed top Via is annotated.
+- Keep resolution and stateless UAC wire preparation in the following changes. Preserve the secure-transport constraint independently of helper preferences.
+
+## Decisions
+
+### Request destination and transport preference
+
+`RouteTarget` contains owned `Host string`, `ReferenceHost string`, `Port uint16`, `Transport TransportInfo` and `RequireSecure bool`. `DestinationForURI(*sip.URI)` derives the destination of a bare SIP or SIPS URI. The selected URI's nonempty `maddr` replaces the destination host, and the original URI host remains the reference host. Zero port remains unspecified. Select known UDP, TCP and TLS preferences case-insensitively and use the IPv6 variant for a selected IPv6 literal. For hostnames, the transport preference retains its ordinary type and later location determines the family. Unknown and omitted preferences stay unspecified.
+
+`SendContext.InspectRequestRoute(RequestRouteOptions)` derives the next hop from the current first Route, or the Request-URI if none exists. It preserves all original values. `RequestRouteOptions` has an optional live `Transport *Transport`, `DisableAutomaticTLS bool` and `EnableHiddenRoutes bool`. Inspection does not consult the selected transport. A selected SIPS URI prefers TLS. An original SIPS Request-URI also prefers TLS unless the helper switch is disabled. `RequireSecure` remains true in either case. Strict preparation retains that original requirement after replacing the target. An explicit network send with a secure routing requirement rejects a nonsecure transport before transferring the prepared message. The helper switch does not authorize emitting a SIPS request on a nonsecure hop. Changes 31–32 apply resolution and the full UAC wire rules, including SIPS Route URI normalization.
+
+### Reversible request preparation
+
+`SendContext.PrepareRequestRoute(RequestRouteOptions)` validates the candidate and optional transport before editing. A live matching selected transport supplies its metadata when the URI preference is unspecified. A conflicting family for a numeric destination, transport preference, or security requirement rejects. Family validation uses the effective IP address, including unmapping IPv4-mapped literals to match UDP/TCP/TLS socket admission. URI inspection preserves the IPv6 spelling and preference. A present TTL, including zero, requires UDP and a multicast `maddr`. A named multicast destination retains address validation for resolution. The caller owns the selected handle within the call and selection adds no hold. An unsupported first Route fails without skipping it. An unsupported target with no route, including TEL, reports a missing route set. A loose SIP or SIPS Route can route a TEL target.
+
+No-route and loose preparations preserve the target and route order. A bare `lr` URI parameter establishes loose routing. The address field's outer parameters do not. In the explicitly enabled local hidden-Route profile, a first SIP Route with `hide` is selected loosely, remains visible in memory, and is omitted only while serializing that locally marked row. Marker metadata participates in clone and serialization sizing. Parsed incoming URI parameters alone do not enable omission. Before committing a rewrite or hidden mark, check the selected hop, resulting first logical Route and first emitted Route for a SIPS requirement. Transport admission and the post-hook check use the current structured and emitted values.
+
+The SIP message owns the structural edit. `Message.FirstRoute` finds the first typed Route or uses the existing list parser for an ordinary generic Route row. `Message.RewriteStrictRoute` validates and promotes the first SIP/SIPS URI, removes exactly that value and appends the previous Request-URI as the final Route. It returns an opaque `RequestRouteRewrite` whose `Intact` and `Restore` guard the matching message and routing revision. Retain the original first row including field parameters and spelling. Edits to unrelated headers do not prevent restoration. A route edit or scratch reuse invalidates the rewrite. A stale rewrite fails without overwriting caller edits. `Message.HideFirstRoute` marks the first hidden URI only when requested by the caller's local profile. No message cloning or application body duplication is needed for either move.
+
+The shared send state keeps the active rewrite token and original routing selection, so a second preparation of the same intact request returns the original strict next hop. Read-only inspection after rewrite still follows the first remaining current Route. `RestoreRequestRoute() (bool, error)` restores once and returns false with no mutation when no rewrite exists. Unchanged strict routing may promote an independently parsed URI textually identical to the former target. Public `ErrInvalidRoute`, `ErrMissingRouteSet`, `ErrUnsuitableTransport` and `ErrRouteChanged` identify the relevant failure families. Serialize request and preparation access across all handles to the same send state.
+
+### Via annotation and response route scopes
+
+`Parser.ParseReceived` parses a counted frame, records the observed source in the first typed Via on a request when a network peer exists, then returns the read-only message. Use the actual peer IP for `received`, including the verified profile's matching numeric sent-by case. Populate a bare `rport` from the observed port, preserve numbered or absent `rport`, and leave lower Via values unchanged. Use the plain parser for a prepared descriptor that has no observed peer. Keep SIP lexical address formatting independent of the OS scope zone, and preserve the original bytes and frame hold behavior. The updated logical Via is available for response construction. Shared receive dispatch uses this parser for actual UDP, TCP and TLS frames.
+
+`ReceiveContext.ResponseRoute() (ResponseRoute, error)` returns a host `Target RouteTarget` and optional valid `ImmediatePeer netip.AddrPort`. The host target uses the actual transport metadata, advertised sent-by port or its default, and `received` before sent-by. For a live reliable stream the immediate peer and incoming transport take precedence over UDP-style Via parameters. UDP `maddr` selects a host candidate without an immediate candidate. With no `maddr` and a requested `rport`, live UDP selects the actual packet peer as immediate, while the independent host candidate keeps the advertised port. Other UDP requests expose only the host route.
+
+`ReceiveContext.WithResponseTransport(func(*Transport, netip.AddrPort) error)` uses a valid immediate route within the live receive scope and passes the observed peer. A registered ingress flow passes its canonical borrow. A UDP clone or a withdrawn flow still held by the receive scope uses a callback-local handle for the same flow. It acquires no extra reference for the caller. A clone can extend the scope through its existing hold. UDP snapshots carry a bound-socket identity. A retained restart preserves the identity, and a replacement removes immediate routing for earlier contexts. A scoped send rechecks the identity under the same guard as its socket reservation. Calculate and recheck availability under the endpoint guard, and invoke the callback outside the guard. Snapshot results remain readable after receive scope ends, and route calculation leaves the parsed Via unchanged.
+
+## Risks / Trade-offs
+
+- A prepared message is editable. Routing edits between strict preparation and restoration invalidate the saved rewrite and require the caller to reconcile its routing values.
+- Local Route omission is available only through explicit preparation. Ordinary message parsing and editing preserve network Route values.
+- A candidate snapshot records the observed address and current available route. A later socket or ownership transition can cause submission to fail.
+- UDP symmetric routing preserves the bound socket identity. A wildcard bind leaves local source IP selection to the operating system. Change 32 owns source-address considerations for actual stateless submission.

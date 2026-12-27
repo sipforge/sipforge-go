@@ -58,3 +58,9 @@ Graceful transport withdrawal preserves existing holds. Forced shutdown ends I/O
 ## Alternatives and consequences
 
 Caller-driven polling makes deadlines depend on application scheduling. Moving the same loop into one goroutine still lets one slow callback stall an entire endpoint. One goroutine per transaction adds idle memory and makes shutdown cost scale with transaction count. The proposed design spends concurrency on active work and admitted connections. It requires concurrency-safe application modules, explicit ordering across owners and tests for starvation, overload and termination. Revisit internal scheduling with measurements while keeping the application independent of progress.
+
+## Dispatch experiment
+
+Change 17 compared a single shared worker, a bounded worker pool with owner-local ordering, and two endpoints sharing the same aggregate worker and frame budgets. A 20 ms barrier held one owner. The single-worker control delivered both unrelated events after release. With bounded pools, unrelated OPTIONS responses arrived within 29–193 µs and independent timers within 21–168 µs before release. At 500 SIP frames/s, the bounded variants met the 50 ms trial p99 budgets for queue and timer delay. All shapes refused excess burst work and drained charged frames to zero. [Trial methods and measurements](../../openspec/changes/archive/2026-12-19-add-active-sockets/dispatch-experiment.md).
+
+Use the owner-local ordering and bounded shared workers exercised by B for endpoint scheduling. The experiment exercised two and four workers and several finite batch sizes. Carry this configuration range into the endpoint and transaction checks. Review the endpoint lifecycle and callback limits before exporting configuration. Repeat the test-only results on the actual transaction and session paths in changes 33–35 and 49–50.

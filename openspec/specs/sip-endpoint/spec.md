@@ -1,0 +1,219 @@
+# sip-endpoint Specification
+
+## Purpose
+Own SIP signaling services and local module and capability configuration within an endpoint.
+
+## Requirements
+
+### Requirement: Independent endpoint services and automatic progress
+
+A live endpoint SHALL own its name, timer scheduler, I/O service and parser. An omitted name SHALL use the local hostname. Setup failure SHALL unwind acquired services. Admitted one-shot timers and I/O SHALL progress automatically, including timer cancellation, resource hold release and isolated shutdown of one endpoint.
+
+#### Scenario: Exercise two independent endpoints (handoff sip-endpoint 1–6)
+
+- **WHEN** a caller constructs two endpoints and submits a timer and a local receive without polling either endpoint
+- **THEN** the live work SHALL progress and cancellation SHALL retire pending ownership
+- **AND** closing the first endpoint SHALL leave the second's services live
+
+### Requirement: Ordered module lifecycle and traversal protection
+
+Endpoint module registration SHALL reserve a bounded unique identity, call optional load then start, and publish only after both succeed. Failed load SHALL skip start. Failed start SHALL leave the module unpublished without inline stop or unload. Removal SHALL exclude the module from new traversals, wait for current traversals, and call stop then unload. Failure SHALL permit a retry. Endpoint close SHALL stop modules in reverse receive order and then unload them in the same order.
+
+#### Scenario: Register, retry removal and close (handoff sip-endpoint 8–12)
+
+- **WHEN** a module is registered, used in a protected traversal, and then removed or left to endpoint shutdown
+- **THEN** life-cycle hook ordering and module identity SHALL follow the module's admission and retirement state
+- **AND** failed hooks SHALL remain observable and a failed explicit removal SHALL be retryable
+
+### Requirement: Synchronous endpoint exit
+
+Endpoint close SHALL stop admission, retire owned services and accepted work, and then call exit registrations synchronously in registration order. Each registration SHALL run once, including separate registrations of the same hook. Repeated close SHALL preserve the terminal result.
+
+#### Scenario: Run ordered exit hooks (handoff sip-endpoint 7, 12)
+
+- **WHEN** a caller closes an endpoint with ordered exit hooks including a repeated hook
+- **THEN** those registrations SHALL run before close returns and observe unavailable services
+- **AND** a fresh endpoint SHALL have no inherited hooks
+
+### Requirement: Separate typed endpoint capabilities
+
+The endpoint SHALL keep independent Accept, Allow and Supported lists, initially absent. Membership SHALL compare whole entries under ASCII folding. Additions SHALL own their text and append in order. A module's removal SHALL preserve them. An oversized addition SHALL fail without partially updating the list.
+
+#### Scenario: Observe independent capability snapshots (handoff sip-endpoint 20–22)
+
+- **WHEN** a caller registers two entries in one capability list then releases the input and removes the module
+- **THEN** the original ordered entries SHALL remain accessible
+- **AND** other lists SHALL remain independent and a rejected addition SHALL preserve existing values
+
+### Requirement: Owned request preparation
+
+An endpoint SHALL prepare an unsent request from typed or counted text inputs with independent storage. It SHALL preserve supplied identity and Contact parameters, generate missing request identifiers and add a blank Via and default Max-Forwards. Supplied body text SHALL be owned and counted as text/plain. Invalid targets and headers SHALL fail with distinguishable errors.
+
+#### Scenario: Prepare two independent requests (handoff sip-endpoint 23–27)
+
+- **WHEN** a caller prepares complete requests from typed or text inputs and reuses the input storage
+- **THEN** the prepared values SHALL retain the expected headers, tags, body bytes and target
+- **AND** independently generated identity values SHALL be nonempty and distinct as specified
+- **AND** invalid target or address syntax SHALL yield no prepared request
+
+### Requirement: Owned response preparation and stable To tags
+
+A response SHALL own its supplied status and reason or the default reason. It SHALL independently copy the received request's From, To, Call-ID, CSeq, Via and Record-Route rows, preserving list order. It SHALL retain an existing To tag, leave an untagged 100 response untagged and use a consistent generated tag for equivalent untagged requests in the supported ordinary response case.
+
+#### Scenario: Prepare a response and reuse receive storage (handoff sip-endpoint 28–29)
+
+- **WHEN** a caller prepares a response from a received request with repeated routing fields
+- **THEN** the response SHALL retain the status, reason and copied fields after the receive storage is reused
+- **AND** equivalent request identities SHALL produce the same generated To tag for ordinary responses
+
+### Requirement: Prepared message reference and read-only input
+
+Successful preparation SHALL grant one owned reference to an editable unsent message. Retaining SHALL return another handle to the same storage. Releasing a handle SHALL retire its share, and final release SHALL release the message storage. Enabled reference diagnostics SHALL keep double-release detection effective under a full record budget. Borrowed received messages used for response preparation SHALL reject edits through their concrete pointer and permit editable independent clones.
+
+#### Scenario: Retain and release a prepared message independently (handoff sip-endpoint 25, 28 and ADR 0001)
+
+- **WHEN** a caller retains a prepared send and releases its original handle
+- **THEN** the retained handle SHALL still expose the prepared message until released
+- **AND** diagnostics SHALL detect a repeated release without decrementing a second time
+
+### Requirement: Prepared message admission onto an explicit transport
+
+The endpoint SHALL bound explicit transport work by its registration, operation and encoded storage limits. The selected transport SHALL borrow prepared message state only after validation, ownership transfer and event admission are consistent. Reflected messages SHALL expose read-only parsed values and transport identity.
+
+#### Scenario: Preserve the caller's handle when resources are exhausted
+
+- **GIVEN** a prepared message, an explicit loop and insufficient resources or a closed endpoint
+- **WHEN** the caller tries to submit the message
+- **THEN** the submission SHALL reject without invoking receive or completion callbacks
+- **AND** the caller SHALL retain the prepared reference and may retry or release it
+
+### Requirement: Ordered endpoint receive dispatch
+
+The endpoint SHALL visit applicable request or response hooks by ascending priority and registration order until handled. A manual traversal SHALL support an inclusive starting registration, an offset and an inclusive minimum priority. An invalid starting position SHALL return a lookup failure. Unhandled ingress without protocol handlers SHALL generate no response or forwarding, regardless of advertised capabilities.
+
+#### Scenario: Dispatch, resume and leave a message unhandled
+
+- **WHEN** a valid message reaches the endpoint or is manually dispatched from a valid position
+- **THEN** the applicable hooks SHALL run in order and stop at the first handled result
+- **AND** a missing starting registration SHALL invoke no hook
+- **AND** a bare endpoint SHALL stay silent when no hook handles the message
+
+### Requirement: Bounded retained receive state
+
+A receive callback SHALL borrow a read-only SIP message and peer metadata. A frame hold SHALL retain the existing immutable backing within endpoint quotas without holding a transport. An owned receive clone SHALL copy read-only parsed values and metadata, retain the transport and clear module-private data.
+
+#### Scenario: Hold or clone beyond the receive callback
+
+- **WHEN** a caller holds a frame or clones the receive context before returning
+- **THEN** both SHALL remain readable for their own lifetimes
+- **AND** the clone SHALL be independently redispatchable while the endpoint is live
+- **AND** failed retention SHALL leave the original borrow valid
+
+### Requirement: Structured UDP transmit phases
+
+The endpoint SHALL visit request or response transmit hooks in descending priority with reverse registration order for ties. Pre-encoding hooks SHALL see the selected destination and transport and may edit the message. Post-encoding hooks SHALL inspect the resulting counted bytes. A hook error SHALL stop later hooks and reject emission.
+
+#### Scenario: Edit, inspect and veto an explicit send
+
+- **WHEN** a pre-encoding hook adds a field
+- **THEN** subsequent hooks and the final encoding SHALL observe the edit
+- **AND** if an applicable hook vetoes the attempt, subsequent hooks SHALL be skipped and no datagram SHALL be sent
+
+### Requirement: Stateless request submission
+
+The endpoint SHALL prepare an eligible request route, locate its next hop and fill the top Via for the chosen transport. Default UDP requests SHALL include the transport's published sent-by, a magic-cookie branch and bare rport. The send SHALL enforce SIPS and preserve the original ownership on pre-admission rejection.
+
+#### Scenario: Send OPTIONS with a prepared Via
+
+- **GIVEN** a UDP transport with a published address and a prepared request with a blank Via
+- **WHEN** the endpoint sends the request to a literal peer
+- **THEN** the peer SHALL receive the counted SIP message with UDP, the published sent-by, a magic-cookie branch and bare rport
+
+#### Scenario: Reject a TEL target without a route
+
+- **WHEN** the caller submits a TEL request without a route
+- **THEN** submission SHALL return missing route set, retain caller ownership and invoke no send completion
+
+### Requirement: Stateless structured completion and continuation
+
+Acceptance SHALL transfer one message reference before any completion. A supplied structured completion SHALL report immediate UDP results inline and deferred results after location or sending. A resolver failure SHALL report a terminal error. A failed request candidate SHALL advance only with continuation permission from the callback.
+
+#### Scenario: Immediate success with independent retention
+
+- **WHEN** a caller retaining a second reference sends a prepared request or response successfully over UDP
+- **THEN** the callback SHALL run before return with local byte count, message identity and caller correlation
+- **AND** the submitted reference SHALL be consumed and the retained one SHALL remain available
+
+#### Scenario: Choose whether to continue after a failed candidate
+
+- **GIVEN** an unavailable TCP candidate followed by an available UDP candidate
+- **WHEN** the first local attempt fails
+- **THEN** a callback allowing continuation SHALL enable the second attempt
+- **AND** either missing callback or a refusal SHALL stop the operation
+
+#### Scenario: Complete deferred location
+
+- **WHEN** a provider later completes an admitted location with a usable address or an error
+- **THEN** the endpoint SHALL report the resulting send or terminal resolution error through the original completion
+
+### Requirement: Stateless response routing
+
+The endpoint SHALL submit a response using a live immediate route or the owned host candidate derived from the received request. An IPv4 symmetric UDP response SHALL use the socket and peer of the request. A UDP host route SHALL use the selected Via host and advertised port. Combined response preparation and sending SHALL preserve source fields and counted body ownership.
+
+#### Scenario: Follow the observed or advertised response port
+
+- **WHEN** the caller submits responses for UDP requests with and without symmetric rport routing
+- **THEN** an immediate response SHALL use the receiving socket and actual peer port
+- **AND** a host response SHALL use the advertised Via port
+- **AND** the sent response SHALL retain its prepared Via rows
+
+#### Scenario: Prepare and send with extra fields and body
+
+- **WHEN** the caller submits a combined response for a received request with a status, extra field and counted body
+- **THEN** the peer SHALL receive those values while the source header list remains intact
+
+### Requirement: Counted raw endpoint submission
+
+Raw submission SHALL send exact counted bytes without structured transmit callbacks. Explicit immediate success SHALL return a count without a callback. Pending explicit work SHALL complete once. Raw URI submission SHALL use SIP location and report immediate or deferred completion if supplied. Pending URI work SHALL own its bytes from acceptance.
+
+#### Scenario: Send raw bytes to explicit UDP and pending TCP
+
+- **WHEN** counted bytes containing zero are submitted to explicit UDP and TCP peers
+- **THEN** UDP SHALL return success inline without a callback
+- **AND** a pending TCP connection SHALL report its local byte count once after completion
+- **AND** neither send SHALL invoke structured transmit hooks
+
+#### Scenario: Raw URI success, rejection and deferred cancellation
+
+- **WHEN** raw bytes are submitted through a SIP URI
+- **THEN** an accepted immediate IPv4 UDP result SHALL invoke completion before return
+- **AND** an unsupported TEL URI SHALL be rejected without a completion
+- **AND** a deferred lookup SHALL use a detached copy of the input
+- **AND** resolution failure SHALL report an error once without sending any bytes
+
+### Requirement: Domain operations compose through the Go endpoint
+
+Go applications SHALL construct authentication and registration clients in
+their owning packages. Standalone routing and transport lookups SHALL use
+their owning packages. The endpoint SHALL compose prepared message ownership,
+reference lifetime, dispatch and forwarding.
+
+#### Scenario: An application uses domain values with an endpoint
+
+- **WHEN** an application prepares requests or responses with the endpoint
+- **THEN** it SHALL be able to use domain wire keys, transport options and client instances directly
+- **AND** route selection, request and response forwarding, and reference ownership SHALL preserve their accepted behavior
+
+### Requirement: Go package dependency isolation
+
+The standalone authentication, routing, transport, transaction and dialog
+packages SHALL work independently of the endpoint. The root endpoint SHALL
+compose their live services without importing higher-level registration or
+usage packages. Optional logging adapters SHALL remain isolated in their
+own modules.
+
+#### Scenario: An external client builds the Go endpoint
+
+- **WHEN** a client imports the root endpoint without a logging adapter
+- **THEN** its dependency graph SHALL omit the optional logger and OpenTelemetry modules
+- **AND** domain packages SHALL retain the accepted import direction under the Go baseline

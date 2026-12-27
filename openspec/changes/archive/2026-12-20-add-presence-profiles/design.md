@@ -1,0 +1,10 @@
+## Context
+
+The existing presence package owns raw and typed PIDF documents and produces owned SIP bodies. Handoff requirements 34–48 add the explicit XPIDF compatibility profile and scalar RPID activities.
+
+## Decisions
+
+- Provide a concrete XPIDFDocument with explicit NewXPIDF, ParseXPIDF, BuildXPIDF and DecodeXPIDF entry points. Use the same exact-length, bounded lexical XML profile as PIDF. The constructor derives the presentity URI by applying the SUBSCRIBE method parameter to the SIP address and generates the atom identifier. SetURI updates the two URI attributes together. Typed projection selects the first direct atom and address, with presentity as the typed contact and inuse projecting closed. The typed result owns the document. The legacy profile is selected by calling its own functions.
+- Add RichPresence as a value of ID, Activity and Note. Use ActivityUnknown, ActivityAway and ActivityBusy. PIDFDocument.AddRich appends a data-model person for an explicit ID or known activity. It bounds XML and preserves document ID uniqueness. Generate a person ID for a known activity without an ID. A note alone fills the applicable compatibility note. The public direct Rich result uses independently owned strings. Use qualified data-model and RPID names and preserve unrelated raw extension metadata.
+- Resolve the first direct qualified person and the first qualified activities block. Use the RPID note in that block before the data-model person note, the first tuple's PIDF note and the root PIDF note. Activity notes precede activity elements in the wire grammar. The first activity value alone controls the scalar projection. Missing and unsupported values project Unknown. Preserve an existing compatibility note when adding rich content.
+- Add a Rich value to TupleStatus. Only the first supplied tuple contributes a rich record to BuildPIDF, and only the first projected tuple receives the decoded rich value. An owned zero-tuple document remains useful for direct extraction. Preserve the existing PIDF timestamp and tuple status behavior.

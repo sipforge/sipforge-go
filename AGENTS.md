@@ -160,8 +160,12 @@ Do not modify the handoff to accommodate implementation shortcomings.
   rationale, constraints and invariants, not line-by-line narration.
 - Libraries must not exit the process, install signal handlers or silently
   mutate process-global settings.
-- Do not impose a logging backend or emit unsolicited logs. Treat
-  observability as opt-in and avoid leaking credentials or message contents.
+- Treat observability as opt-in and follow ADR 0003 for structured logging.
+  Use endpoint-local configuration and the internal logging facade. Keep Zap,
+  Zerolog and OpenTelemetry out of the root module; only the explicitly
+  imported nested adapter module owns its logger and trace dependencies.
+  Do not use process-global loggers, emit unsolicited logs or leak credentials,
+  message contents or sensitive identifiers.
 
 ## 7. SIP and network correctness
 

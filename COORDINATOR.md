@@ -68,6 +68,10 @@ Repeat for the changes covered by the maintainer's authorization.
    proposal, delta specs, design and tasks required by its configured schema.
    Map tasks and acceptance tests to the read-only handoff. Split an
    oversized change without expanding scope.
+   After change 78, account for new lifecycle, failure, overload and state
+   transitions under [ADR 0003](docs/adr/0003-structured-logging.md). Identify
+   the owning diagnostic boundaries and include trace and privacy acceptance
+   wherever the change supplies the relevant context or inputs.
 3. Delegate implementation and test development. Independent tests can
    run in parallel with production coding when interfaces are established
    and no files overlap. Sequence dependent tasks. Resolve integration

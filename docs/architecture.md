@@ -2,7 +2,7 @@
 
 **Approved by the maintainer.** This is the implementation baseline for an independent Go SIP signaling library under the repository's MIT license. It targets Go 1.25 or later, uses a single public `sip.Message` type and provides automatic progress without application polling. The [Go requirements](go-requirements.md) record the approved adaptations of the handoff.
 
-[Implementation roadmap](roadmap.md) · [Requirement coverage](coverage.md) · [Go reuse review](stdlib.md) · [Shared buffers](adr/0001-shared-buffers.md) · [Concurrent execution and lifetime](adr/0002-poll-and-lifetime.md)
+[Implementation roadmap](roadmap.md) · [Requirement coverage](coverage.md) · [Go reuse review](stdlib.md) · [Shared buffers](adr/0001-shared-buffers.md) · [Concurrent execution and lifetime](adr/0002-poll-and-lifetime.md) · [Structured logging](adr/0003-structured-logging.md)
 
 ## Scope and priorities
 
@@ -26,22 +26,94 @@ Use a current stable Go release for development and benchmarks. For production, 
 
 ### Package responsibilities
 
-Use the root package `sipforge` as the endpoint and signaling API. Keep scheduling, resource accounting and socket operations internal to their consumers. Keep directly interacting state machines in separate files behind narrow concrete types within their owning package. Introduce each package when a mapped change first needs it. The table shows proposed dependencies for retained capabilities.
+[ADR 0005](adr/0005-endpoint-services.md) extends the approved domain
+packages with endpoint services. Move live transport, transaction and
+dialog operations to the respective owners. Use `signaling` for stateful
+and stateless delivery, `forwarding` for forwarding policy, and `endpoint`
+for composition, modules and dispatch. The root remains the entry point
+for constructing and configuring endpoints. Private lifetime, scheduling,
+network and frame services serve those owners. Keep dependency direction
+acyclic and retain one commit point for joint transaction and dialog
+admission. The [service roadmap](roadmap.md#endpoint-service-refactoring)
+tracks the transition from the current responsibilities below.
 
-| Package | Owns | Dependencies beyond the standard library |
+[ADR 0004](adr/0004-domain-packages.md) establishes public domain packages
+for the signaling stack. The root `sipforge` package exposes endpoint construction and the logging
+adapter SPI. Package `endpoint` defines composition and lifecycle. The table records the
+package responsibilities. See the [roadmap](roadmap.md#domain-package-refactoring)
+for migration status.
+
+| Package | Owns | Dependency direction |
 | --- | --- | --- |
-| `internal/text` | Only shared byte-scanning, escape and bounded conversion behavior missing from slices, `bytes` and `strconv` | None |
-| `dns` | Explicitly configured packet-level DNS and SRV support, introduced only for the extended requirements | Packet codec subject to dependency review |
-| `sip` | URIs, `Message` parsing, construction, editing and encoding, framing, typed fields, media descriptors and multipart | `internal/text` |
-| `auth` | Authentication fields, challenge sessions, verification and continuation tokens | `sip` |
-| `sipforge` | Endpoint, transport manager, routing, transactions, dialogs, forwarding helpers and registration client | `sip`, `auth` |
-| `invite` | Sessions, offer/answer, reliable progress, UPDATE, refresh and ICE signaling | `sipforge`, `sip`, approved SDP dependency |
-| `event` | Event registry, subscriptions and publication | `sipforge`, `sip` |
-| `xmltree` | Ordered lexical XML with borrowed nodes and explicit copies | `internal/text` |
-| `presence`, `dialogevent`, `mwi`, `message` | Package-specific state and documents or MESSAGE and composing indications | `event` where needed, `sipforge`, `sip`, `xmltree` |
-| `transfer`, `recording` | REFER and replacement, or recording signaling | `invite`, `sipforge`, `sip`, plus `event` for transfer or `xmltree` for recording |
+| `sipforge` | Construction entry point and public aliases | `endpoint` |
+| `endpoint` | Endpoint, module dispatch, endpoint-owned forwarding, shared lifecycle and configuration | Composes the domain packages |
+| `sip`, `dns` | SIP wire data and configured DNS, respectively | Shared internal codecs and diagnostics as applicable |
+| `auth` | Digest, AKA and Bearer policy, credentials, clients and server verification | `sip` and internal helpers |
+| `routing` | Request and response routing, next hops and SIP location policy | `sip`, `dns`, transport address types where needed |
+| `forwarding` | Request projection, next Via extraction and response correlation | `sip`, `routing`, `transaction` and transport metadata |
+| `signaling` | Candidate traversal, request promotion, failover, response selection and owned delivery contexts | `sip`, `routing`, `transaction` and `transport` |
+| `transport` | Native listeners, UDP bindings, stream framing, transport metadata and publication | `sip` and internal I/O and logging |
+| `transaction` | INVITE and non-INVITE registry, state, event order, protocol deadlines and derived messages | `sip`, `transport` and internal request helpers |
+| `dialog` | Live branches, sequence and route state, usages, remote capabilities and replacement | `sip`, `transaction`, `routing` and internal request helpers |
+| `registration` | REGISTER bindings, retry policy and renewal | Endpoint composition, `sip`, `auth`, `transaction`, `routing` and `transport` |
+| `invite`, `event` | INVITE sessions and event usages, respectively | Endpoint composition and the signaling domains they consume |
+| `xmltree` | Ordered lexical XML with borrowed nodes and explicit copies | Internal text helpers |
+| `presence`, `dialogevent`, `mwi`, `message` | Package-specific state and documents or MESSAGE and composing indications | Event, endpoint, SIP and XML as applicable |
+| `transfer`, `recording` | REFER and replacement, and recording signaling, respectively | Higher-level usage packages and the signaling domains they consume |
+| `logging/zap`, `logging/zerolog` | Optional logging adapters | Endpoint logging SPI, one selected logger and the OpenTelemetry Trace API |
+| `internal/*` | Private text, framing, logging, socket and other narrow implementation helpers | No imports back into their owner |
 
-No public runtime, allocator, socket wrapper or generic reference counter is required. Start with private helpers in the owning package. Extract shared internal code only when multiple consumers need it. The codec has no endpoint dependency. The transport manager accepts prepared bytes and returns framed ingress with transport metadata. Routing returns destinations without starting transactions. The transaction layer passes events to dialog or standalone owners. Dialogs dispatch to registered usages. Higher packages supply typed handlers to lower layers. For example, an authentication continuation returns a prepared request to the sending owner, avoiding a reverse import into the endpoint. Review each proposed public package against real callers before export.
+Extract types with the code that owns their invariants. Keep the existing
+endpoint wiring until its owning change can replace it with explicit
+construction or a narrow callback. Lower-level packages accept SIP data,
+transport handles and owner-supplied operations. Dialog and registration
+packages consume transaction results. A transaction can carry correlation
+or invoke owner hooks without importing a dialog or registration type.
+Endpoint-specific lifetime operations stay at their owning boundary.
+Pure routing and auth logic can be used without creating an endpoint.
+
+The transport package owns the live registration index, UDP socket
+preparation and binding retirement, TLS policy, TCP and TLS listener
+services, stream connection state and write lanes, and loop delivery
+claims. The endpoint's `Transport` handle ties those services to SIP
+sends, the resource budget, frame leases and application callbacks.
+Transport and signaling admission share the endpoint lock.
+
+The routing package owns location requests, provider and DNS result
+delivery, route planning and prepared strict-route edits. The endpoint
+supplies admission and diagnostic callbacks to the locator and checks
+live transport pins before applying a route edit.
+
+The `transaction` package owns wire identity, server response validation,
+client response classification, CANCEL claims, the live registry, phase
+and event ordering, timer generations and protocol deadlines. It
+constructs derived CANCEL and non-success ACK messages. The endpoint
+supplies scheduler access, send and receive references and owner callbacks.
+One endpoint lock protects composite transaction and dialog admission.
+The endpoint-facing transaction handle retains a domain transaction and
+its lifetime resources.
+
+The `dialog` package owns live branch admission and retirement, identity,
+sequence reservations, route state, target refresh selection, Contact
+generations, remote capabilities, usage selection, REFER history and
+replacement eligibility. Endpoint adapters supply callback arguments and
+retain transaction and dialog handles. The shared admission lock publishes
+initial notifier dialogs and their transaction associations together.
+
+Dialog message rules own successful ACK identity and envelope checks,
+INVITE redirect and retry projection, target and Contact validation,
+captured response construction and event header projection. The endpoint
+keeps transport preparation, admission and resource handoff in its signaling
+adapters. Receive-context key derivation and timer configuration call the
+transaction package directly.
+
+The `registration` package uses an internal endpoint capability for guarded
+transaction admission, endpoint timers, draft ownership and pinned transport
+references. It owns the REGISTER client and stores its draft data with the
+prepared send. It uses domain wire operations directly. The root does not
+import registration.
+
+Logging adapters are separate modules so the default root client acquires no logging or tracing dependency. The root module must not import Zap, Zerolog or OpenTelemetry, including through internal helpers. Each adapter owns its selected logger and OpenTelemetry Trace API graph. The core exchanges only neutral configuration, typed fields and trace values through the adapter SPI. [ADR 0003](adr/0003-structured-logging.md) defines the isolation acceptance test and multi-module release obligation.
 
 ## Standard library reuse
 
@@ -79,6 +151,10 @@ Use `New` for constructors that return a pointer to a newly created object, incl
 
 ### Standalone package sip
 
+**SIP and SIPS URIs.** Use the concrete `sip.SIPURI` type for standalone parsing, construction, ownership and use in message values. Parsing borrows exact input. Construction, cloning, component snapshots and assignment own their data. Separate utility rendering and comparison contexts from protocol field rendering and equality. URI header equality accepts a field-specific comparison rule so the URI codec can apply a caller's header semantics without depending on message assembly.
+
+**Common URI values.** Use `sip.URI` for SIP/SIPS, telephone and opaque URIs and name-address wrappers. `ParseURI` borrows the exact input range. Cloning and name-address assignment produce independent data. A wrapper exposes its bare child through `Underlying`, and a SIP/SIPS value exposes the dedicated `SIPURI` API through `AsSIPURI`. Utility writing preserves the behavior of each kind. Protocol writing applies the selected field rules.
+
 **One message type.** Parsing, construction and cloning all produce a `*sip.Message`. The same methods read, edit, clone and serialize requests and responses. Ownership depends on how the caller obtained the message. A standalone parsed message can be edited while its input bytes remain shared.
 
 ```go
@@ -97,6 +173,11 @@ type Message struct {
 // For a datagram, FrameLength reports the packet extent. Validate the declared
 // body length separately before parsing the message.
 func FrameLength(src []byte, mode FramingMode, limits Limits) (int, error)
+
+// DatagramMessageLength selects the SIP extent within one complete datagram.
+// It discards surplus octets by returning the selected prefix length and
+// reports a framing error if the declared body does not fit in the packet.
+func DatagramMessageLength(src []byte, limits Limits) (int, error)
 
 // Parse reads exactly one framed SIP message using the default parser.
 // It needs no byte beyond len(src) and leaves src untouched. The message
@@ -147,7 +228,12 @@ For example, replacing `Max-Forwards: 70` with `Max-Forwards: 69` updates the se
 
 Keep message metadata private. Replacements capture the new value independently of mutable caller storage. Never overwrite shared input or append into its spare capacity. Concurrent reads require stable data and concurrency-safe application hooks. Serialize edits with all other operations. Never edit during encoding or cloning. Mutators reject edits on read-only messages without changing them. [ADR 0001](adr/0001-shared-buffers.md) describes the storage and reuse rules.
 
-### Root package sipforge
+### Endpoint assembly
+
+The `endpoint` package defines the endpoint and its integration handles.
+The root `sipforge` entry points forward construction and alias the existing
+public types. The endpoint package owns the remaining integration until its
+corresponding domain services are fully extracted.
 
 #### Endpoint lifecycle
 
@@ -178,6 +264,28 @@ func (e *Endpoint) Close() error
 [ADR 0002](adr/0002-poll-and-lifetime.md) defines concurrency by resource. One reader frames each stream in order. Each message traverses its hooks in order. Events that update the same transaction, dialog or usage are serialized by that owner. Independent owners can run concurrently, including on one endpoint. A hook may submit a response without waiting for its own completion. Never wait inside a hook for work that needs the same owner.
 
 The [change 17 experiment](roadmap.md#dispatch-experiment) checks throughput, isolation, memory bounds and timer lag before fixing worker limits or exporting lifecycle details. Automatic progress is a requirement in every run.
+
+#### Structured logging configuration
+
+Change 78 adds `Config.Logging` with a selected `LoggingBackend`, minimum `LogLevel` and caller-owned `io.Writer`. Its zero value is silent and constructs no sink or worker. The application imports either `logging/zap` or `logging/zerolog` and supplies that adapter's `Backend()` explicitly. A configured backend requires an output; invalid levels and adapter construction failures reject `NewEndpoint` before services start. Backend and level remain fixed for the endpoint lifetime.
+
+```go
+import loggingzap "github.com/sipforge/sipforge/logging/zap"
+
+cfg.Logging = sipforge.LoggingConfig{
+    Backend: loggingzap.Backend(),
+    Level:   sipforge.LogInfo,
+    Output:  writer,
+}
+```
+
+The corresponding Zerolog module provides the same configuration contract. Internal code uses the `internal/logging` facade rather than backend APIs. Both adapters write equivalent structured JSON records and serialize concurrent writes. The application retains ownership of output rotation, buffering and flushing; SipForge does not close the writer or fall back to process output. Synchronous logging failures do not change protocol behavior.
+
+Use Debug, Info, Warn and Error according to [ADR 0003](adr/0003-structured-logging.md#severity-and-event-content). Info is limited to low-frequency lifecycle events, while per-message diagnosis belongs at Debug. Protocol responses and ordinary retransmissions are not automatically errors. Emit at the layer that handles an outcome and adds diagnostic context, outside shared locks and after an `Enabled` check for expensive fields.
+
+Every record has a UTC timestamp, severity and stable message, with typed component, endpoint, operation and safe domain fields where applicable. Raw traffic, credentials, authentication material, bodies, URI userinfo and unclassified application error text are prohibited. High-cardinality trace and internal operation identifiers are log fields only, never metric labels.
+
+Adapters extract valid OpenTelemetry span context into neutral `trace_id`, `span_id` and `trace_flags` fields. The core does not import OpenTelemetry. Synchronous events use the context at emission; asynchronous operations capture the neutral value at admission rather than retaining a caller context. SipForge creates no spans, installs no tracing provider or SDK and defines no SIP trace propagation profile.
 
 #### Preparing and sending messages
 
@@ -368,7 +476,13 @@ Endpoint-local modules load then start. Receive hooks run in priority and regist
 
 Use Go listeners, connections and datagrams behind the transport boundary. Pass `netip.AddrPort` by value without socket address sizes or caller-managed output slots. Keep native options, registration identities and operation storage internal. Exclude standalone unbound handles, would-block probes, synthetic completion posting and backend-specific timing from the portable API. Reject truncated datagrams before SIP dispatch. Keep any disabled-IPv6 parser policy independent of platform lookup capability.
 
-The endpoint owns TLS deadlines and cancellation. Accept only settings supported by the selected backend. Reject unsupported policy requests explicitly. Distinguish configured versions, negotiated values, verification details and application veto. Digest algorithm availability follows implementation support and policy independently of TLS enablement.
+The endpoint owns TLS deadlines and cancellation. Accept only settings supported by the selected backend. Reject unsupported policy requests explicitly. Distinguish configured versions, negotiated values, verification details and application veto.
+
+The outgoing Go TLS profile requires a trusted certificate chain and a matching DNS or IP subject alternative name before releasing a stream. Trust roots, reference identity, SNI, local credentials, server client-certificate requirements and an additional verification callback are configurable. The callback can veto before local establishment. A trust or identity failure produces terminal diagnostics. This profile replaces the disabled enforcement defaults and reporting-only establishment in secure sockets 2, 12 and 15 and the corresponding SIP transport 46 case. [RFC 9525 §6.6](https://www.rfc-editor.org/rfc/rfc9525.html#section-6.6) describes automated client handling of identity failures.
+
+TLS plaintext operations share the active socket budget and callback claims. Deliver any final bytes before a continuing read's terminal result. Orderly shutdown sends `close_notify` under a bounded deadline. Forced retirement cancels pending I/O and suppresses unclaimed reads. A transport EOF and receipt of a TLS closure alert are distinct observations. Reply to observed TLS 1.2 closure alerts when the write direction can safely send the alert. [RFC 5246 §7.2.1](https://www.rfc-editor.org/rfc/rfc5246.html#section-7.2.1), [RFC 9846 §6.1](https://www.rfc-editor.org/rfc/rfc9846.html#section-6.1).
+
+Digest algorithm availability follows implementation support and policy independently of TLS enablement.
 
 Keep network addresses typed with family, port and zone. Separate endpoint parsing from numeric conversion and platform lookup. Restrict socket behavior to its defined profiles. An attached UDP socket transfers ownership on success. Separate bind, published identity, Via, Contact and observed peer. Serialize pause and restart outside transport callbacks. Keep the local loop transport's delay, discard and failure controls deterministic. Reuse eligible TCP connections by peer and type and TLS connections additionally by server name and compatible security policy. Explicit selectors, connection failure, EOF, inactivity and graceful or forced withdrawal affect acquisition separately from held lifetime.
 
@@ -386,11 +500,15 @@ Follow [SIP routing requirements 15–28](coverage.md#sip-routing) in this order
 
 [LookupSRV](https://pkg.go.dev/net#Resolver.LookupSRV) is suitable for providers that need ordered SRV targets alone. The result omits TTLs and Additional records. [DNSError.IsNotFound](https://pkg.go.dev/net#DNSError) covers both an absent name and missing records of the requested type. Those distinctions affect [DNS resolution](coverage.md#dns-resolution) requirements 6, 12, 21 and 23–24. A custom dialer alone cannot supply the decoded response, retry and completion contract.
 
-Keep configured DNS separate from the default path. At integration, let the endpoint consume a narrow lookup contract implemented by the configured service, keeping packet types out of the core API. Reuse an existing packet codec where feasible. Evaluate [golang.org/x/net/dns/dnsmessage](https://pkg.go.dev/golang.org/x/net/dns/dnsmessage) against [DNS message requirements](coverage.md#dns-messages) before considering custom parsing. It is an external module candidate subject to dependency and license review. No dependency is selected here.
+Keep configured DNS separate from the default path. At integration, let the endpoint consume a narrow lookup contract implemented by the configured service, keeping packet types out of the core API. The `dns` package uses a standard-library codec to preserve the complete flags word and enforce counted, class-sensitive record and compression rules. The evaluation of `golang.org/x/net/dns/dnsmessage` found these checks still required a separate walk of the wire packet. [Codec evaluation](stdlib.md#dns-messages)
+
+Supply a live configured resolver as `Config.DNSResolver`. Ownership remains with the application, which keeps the resolver available until its endpoints close. A configured location uses the endpoint's existing admission and correlation slot. Endpoint shutdown cancels its own DNS subscriptions. SIP fallback events are recorded during selection and emitted at completion so synchronous output cannot delay the arrival of an address question.
 
 The resolver owns pending query memory and uses durations for delays. Omit reserved arguments. Use closures for application data and typed identities for cancellation or correlation. Keep one subscription per caller even when queries share an exchange. Preserve explicit synchronous cancellation notification when requested. A cancelled subscriber cannot consume another subscriber's result.
 
 Limit additional logic to uncovered behavior such as full reply correlation, retry budgets and probing, per-resolver TTL and negative caching, manual insertion, reset generations and shared pending queries with independent cancellation. Preserve final-dot key distinctions. Implement only the specified client profile. No recursive DNS server or general-purpose DNS infrastructure is needed.
+
+The configured resolver owns the sockets used for cold exchanges. Connected UDP and a random query identifier bind each accepted reply to its peer, local source and full question. Each exchange snapshots its retry policy and can send up to three times per peer. Admission bounds active exchanges and subscriptions, including callbacks in progress. Cache bounds cover both entry count and retained bytes. The resolver can be configured separately with the shared logging backend contract and owns its diagnostic sink until close. [Configured resolver design](roadmap.md#configured-dns)
 
 ## Protocol state and time
 
@@ -415,13 +533,18 @@ Return typed errors for syntax and coordinates, frame boundaries, capacity, life
 
 Review finite defaults and overflow behavior in the first consuming change for input bytes, header rows and lengths, parser scratch, MIME and XML depth, DNS records and compression traversal, cache, pinned buffers, pending bytes, registrations, connections, timers, transactions, forks, retries and workers. Limit counts and bytes independently. Reject before partial admission. Budget handshake, establishment, incomplete-frame and shutdown waits explicitly. Validate defaults against legitimate large SDP and recording examples.
 
-Expose optional local counters and event observers for queue depth, reserved bytes, refusals, retransmissions, timer lag, transport state and completion causes. Avoid unsolicited logs, raw traffic, credentials, message bodies, identifiers and high-cardinality labels. Call observers outside locks under the same lifetime rules as other hooks.
+Expose optional local counters and event observers for queue depth, reserved bytes, refusals, retransmissions, timer lag, transport state and completion causes. Call observers outside locks under the same lifetime rules as other hooks. Keep metric labels bounded and independent of trace or operation identifiers.
+
+Structured logging follows [ADR 0003](adr/0003-structured-logging.md). It is endpoint-local, disabled by default and configured through an explicitly imported Zap or Zerolog adapter module. Default root clients acquire no Zap, Zerolog or OpenTelemetry dependency. Logging must remain observational: it cannot alter admission, state transitions, errors or callback outcomes, and it adds no unbounded queue or goroutine. Use the approved severity policy, stable messages, typed fields and trace correlation. Avoid unsolicited output, raw traffic, credentials, message bodies, sensitive identifiers and unclassified application errors.
+
+Initial instrumentation covers endpoint lifecycle, transport and codec admission, routing, stateless and transaction processing, dialogs and terminal completion. Each later protocol change must evaluate its new lifecycle, failure, overload and state-transition boundaries, add proportionate events and test privacy and trace propagation where context exists. A requirement gains no implementation credit merely because a logging statement exists; the event contract needs test evidence.
 
 ## Verification
 
 * Use independently authored fixtures, explicit expected wire bytes, round trips, negative tables and bounded fuzzing of parsers, framing and serialization. Assert copy independence and borrowed sharing. Test under buffer reuse and allocation pressure.
 * Use controlled clocks, event barriers, the loop transport and local UDP, TCP, TLS and DNS peers. Record ordered transitions, transmissions, timer counts, retained references and callback counts. Run contention, cancellation and repeated-close tests with the race detector. Avoid sleeps for synchronization.
-* For Go changes run `gofmt -l` on changed Go files, `go test -timeout 2m ./...`, `go test -race -timeout 5m ./...` where supported, `go vet ./...`, `go build ./...` and available project checks. Run strict OpenSpec validation and independent review per [roadmap](roadmap.md). Report unsupported or unrun checks. The timeouts are proposed starting values.
+* For Go changes run `gofmt -l` on changed Go files, `go test -timeout 2m ./...`, `go test -race -timeout 5m ./...` where supported, `go vet ./...`, `go build ./...` and available project checks. Run these module checks separately for the root and every affected nested logging adapter. Run strict OpenSpec validation and independent review per [roadmap](roadmap.md). Report unsupported or unrun checks. The timeouts are proposed starting values.
+* For logging changes, compile a temporary external zero-configuration client with `GOWORK=off` and inspect its module list, package dependencies and binary metadata. Zap, Zerolog and OpenTelemetry must be absent until the client imports an adapter. Test each adapter independently and compare equivalent JSON records and trace fields.
 * Measure the [allocation and throughput targets](adr/0001-shared-buffers.md#acceptance) with repeated `go test -run '^$' -bench . -benchmem -count 5` runs on affected packages plus controlled load and heap profiles. Compare like workloads. Do not infer low retained memory from allocations/op.
 * Keep standard verification local and reproducible. Cross-implementation network testing requires a separately approved controlled environment. No live external services, accounts or real credentials in default tests.
 
@@ -435,6 +558,5 @@ The [Go adaptations](go-requirements.md) are part of the approved design. Resolv
 | Endpoint execution | Verify automatic progress, callback isolation and resource budgets in [17](roadmap.md#dispatch-experiment). Review concrete limits and shutdown behavior before export. |
 | SIP discovery | Confirm the [restricted DNS profile](#name-resolution) for 31 and 77. Follow routing requirement 19 and omit NAPTR despite the [RFC 3263 §4.1](https://www.rfc-editor.org/rfc/rfc3263.html#section-4.1) recommendation. Document the reachability tradeoff and provider override. |
 | Backend profiles | Test socket ownership, truncation detection, cancellation and TLS diagnostics on the proposed platforms in 15–22. Review any missing platform support before adding adapters. |
-| TLS conflict | [Initialized secure stream defaults](coverage.md#secure-sockets) disables peer enforcement and name verification. Reporting-only outcomes also appear in secure sockets 12, 15 and [SIP transports 46](coverage.md#sip-transports). AGENTS.md §7 requires safe verification. [RFC 9525 §6.6](https://www.rfc-editor.org/rfc/rfc9525.html#section-6.6) requires automated clients to keep identity mismatch protection on by default. Propose strict chain and reference-identity checks for outgoing TLS, separate SNI and optional client-certificate policy. Leave conflicting defaults and reporting-only establishment unresolved until an explicit profile decision. Do not weaken the normal path. |
 | Compatibility | Keep URI utility behavior distinct from protocol output, configured transaction deadlines distinct from standards timing, and named Bearer, legacy Digest, optional AKA, XPIDF and receive-only legacy recording types explicit. Review the enabled algorithm policy under the [authentication requirements](coverage.md#sip-authentication). Defer any optional backend pending provenance and license review. |
-| Dependencies | The handoff requires [Pion SDP v3.0.20](https://pkg.go.dev/github.com/pion/sdp/v3@v3.0.20) for full SDP, listed as MIT. Review and record the selected module graph, versions, Go requirements and direct and transitive licenses before 48. Treat Pion ICE v4.2.7, STUN v3.1.5 and TURN v5.0.9 as external interoperability references for supplied data. Review any test imports separately. No dependency has been added or cleared. |
+| Dependencies | Change 48 uses the handoff's Pion SDP v3.0.20 for full SDP and selects Randutil v0.1.0 transitively. Both modules use MIT licenses and their Go directives fit the Go 1.25.0 baseline. See the [dependency evidence](progress.md#48-add-session-descriptions) for the module and package graphs and upstream test-only selections. Treat Pion ICE v4.2.7, STUN v3.1.5 and TURN v5.0.9 as external interoperability references for supplied data. Review test imports separately. Change 78 reviews versions, Go 1.25 compatibility, transitive graphs and licenses for MIT-licensed Zap and Zerolog plus Apache-2.0 OpenTelemetry Trace API in the separate adapter modules. Those modules must not enter the default root graph. |

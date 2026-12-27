@@ -1,0 +1,16 @@
+module github.com/sipforge/sipforge/logging/zap
+
+go 1.25.0
+
+require (
+	github.com/sipforge/sipforge v0.0.0
+	go.opentelemetry.io/otel/trace v1.15.0
+	go.uber.org/zap v1.27.0
+)
+
+require (
+	go.opentelemetry.io/otel v1.15.0 // indirect
+	go.uber.org/multierr v1.10.0 // indirect
+)
+
+replace github.com/sipforge/sipforge => ../..

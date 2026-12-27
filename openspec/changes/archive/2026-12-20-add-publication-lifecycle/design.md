@@ -1,0 +1,15 @@
+## Context
+
+The accepted client prepares independent PUBLISH operations and applies the current condition on dispatch. This change covers handoff publication requirements 22–36. The approved Go send rule governs busy, queue capacity and other rejections. Native transactions own matching, retransmission and Timer F.
+
+## Decisions
+
+- Add SubmitPublish with PublicationStarted and PublicationQueued outcomes. Keep SendPublish as a convenience that returns the same rejection error. An accepted operation owns a reference before it can complete inline. Default capacity is 32 waiting drafts and can be set at construction. Disabled or full queues reject before transfer. Dispatch waits through provisional responses and through the preceding callback. Queued content, expiry and headers belong to the submitted draft. The condition and Via override are sampled on dispatch.
+- Keep the client-level callback and token. An operation may override the token through send options. Preserve the final SIP reason and owned response. Map native Timer F to a synthetic 408 with successful local processing and no response. Report a post-admission send error once through completion. Leave 423 and Min-Expires in the response for application policy.
+- Select automatic maintenance at construction and optionally override it during preparation. Manual and removal preparation cancel scheduled renewal and prevent an older preparation from rearming it. Schedule a live positive automatic grant using the endpoint's bounded scheduler up to five seconds before expiry. Use half the grant as the lead for grants under ten seconds. An automatic send uses the current expiry preference, configured headers and normal native routing. It retains TLS and wire options and performs a new transport selection. A due renewal waits for admitted operations ahead of it. Manual operations and unusable results leave the interval absent. A successful automatic zero grant explicitly reports zero.
+- Keep one native Digest session owned by the client and support live delegation through its existing parent contract. On a usable 401 or 407, preserve the challenged request's exact routing, condition and encoded content. Reuse the native Digest preparer, advance CSeq and let the next native transaction create a fresh branch. Cap continuations at eight, with ordinary native credential and stale policies also applied. An unhandled challenge retains its SIP result and exposes a local error.
+- Close detaches queued drafts and the timer, cancels local work and suppresses callbacks that it has not yet admitted. An admitted callback can return after Close. Close sends no PUBLISH removal. Callback and caller context methods run outside the client mutex.
+
+## Verification
+
+Use independent loopback SIP peers for callback ordering, queued inputs, retained siblings, local and peer results, automatic renewal and Digest wire identity. Exercise cancellation and shutdown with bounded checks. Review the Go ownership divergence in docs/go-requirements.md, RFC 3903 sections 4–6 and RFC 3261 sections 17.1.2 and 22.
