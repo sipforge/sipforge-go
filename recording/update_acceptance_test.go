@@ -596,14 +596,20 @@ func TestRecordingRequireSiprecOnOrdinaryEndpointReceives420(t *testing.T) {
 func TestRecordingSnapshotRequestResponseAndAppManagedBaselineAreSeparate(t *testing.T) {
 	endpoint, native := recEndpoint(t, sipforge.LoggingConfig{})
 	accepted := make(chan recUpdateObservation, 4)
-	requestCompleted := make(chan struct{}, 1)
+	baselineWritten, requestCompleted := make(chan struct{}, 1), make(chan struct{}, 1)
 	f := recOpenUpdatePeer(t, endpoint, native, recording.UpdateOptions{
 		OnAccepted: func(session *invite.Session, event recording.MetadataEvent) {
 			accepted <- recObserveUpdate(session, event)
 		},
 	}, invite.SessionOptions{OnTransaction: func(_ *invite.Session, tx *sipforge.Transaction, event sipforge.TransactionEvent) {
-		if tx.Info().Role == sipforge.TransactionClient && string(tx.Info().Method.Token()) == "UPDATE" &&
-			event.Kind == sipforge.TransactionReceive && event.StatusCode == 200 {
+		info := tx.Info()
+		if string(info.Method.Token()) != "UPDATE" || event.StatusCode != 200 {
+			return
+		}
+		if info.Role == sipforge.TransactionServer && info.CSeq == 79 && event.Kind == sipforge.TransactionTransmit {
+			baselineWritten <- struct{}{}
+		}
+		if info.Role == sipforge.TransactionClient && event.Kind == sipforge.TransactionReceive {
 			requestCompleted <- struct{}{}
 		}
 	}})
@@ -638,6 +644,7 @@ func TestRecordingSnapshotRequestResponseAndAppManagedBaselineAreSeparate(t *tes
 	f.send(t, f.request("UPDATE", 79, "recording-initial-baseline", recUpdateMetadata, []byte(initial)))
 	f.response(t, "79 UPDATE", 200)
 	apply(recAwait(t, accepted), 79, recording.MetadataComplete)
+	recAwait(t, baselineWritten)
 	if application["YQ=="] != "cw==" || len(application) != 1 {
 		t.Fatalf("application baseline was not established: %+v", application)
 	}

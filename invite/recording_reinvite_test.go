@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/pion/sdp/v3"
 	"github.com/sipforge/sipforge"
@@ -220,6 +221,7 @@ func TestRecordingReinviteOfferlessNotifiesAfterACKOrReliableAcceptance(t *testi
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			accepted := make(chan string, 2)
+			prackWritten := make(chan struct{}, 1)
 			finalTransmitted, confirmWrite := make(chan struct{}, 1), make(chan struct{})
 			defer func() {
 				if confirmWrite != nil {
@@ -237,7 +239,14 @@ func TestRecordingReinviteOfferlessNotifiesAfterACKOrReliableAcceptance(t *testi
 			}, func(options *invite.SessionOptions) {
 				if test.reliable {
 					options.OnTransaction = func(_ *invite.Session, tx *sipforge.Transaction, event sipforge.TransactionEvent) {
-						if tx.Info().CSeq == uint32(sequence) && event.Kind == sipforge.TransactionTransmit && event.StatusCode == 200 {
+						if event.Kind != sipforge.TransactionTransmit || event.StatusCode != 200 {
+							return
+						}
+						info := tx.Info()
+						if info.CSeq == uint32(sequence+1) && string(info.Method.Token()) == "PRACK" {
+							prackWritten <- struct{}{}
+						}
+						if info.CSeq == uint32(sequence) && info.Method.Kind() == sip.MethodInvite {
 							finalTransmitted <- struct{}{}
 							<-allowWriteConfirmation
 						}
@@ -265,6 +274,7 @@ func TestRecordingReinviteOfferlessNotifiesAfterACKOrReliableAcceptance(t *testi
 				if response.StatusCode() != 200 || sessionHeader(response, "CSeq") != fmt.Sprintf("%d PRACK", sequence+1) {
 					t.Fatalf("reliable answer not accepted: %d %s", response.StatusCode(), sessionHeader(response, "CSeq"))
 				}
+				sessionEvent(t, prackWritten)
 				sessionNoEvent(t, accepted)
 				for {
 					event := sessionEvent(t, f.media)
@@ -303,7 +313,18 @@ func TestRecordingReinviteOfferlessNotifiesAfterACKOrReliableAcceptance(t *testi
 					}
 					sent <- err
 				}()
-				sessionEvent(t, finalTransmitted)
+				sendResult := sent
+				select {
+				case <-finalTransmitted:
+				case err := <-sendResult:
+					if err != nil {
+						t.Fatalf("send final re-INVITE response: %v", err)
+					}
+					sendResult = nil
+					sessionEvent(t, finalTransmitted)
+				case <-time.After(sessionTestWait):
+					t.Fatal("final re-INVITE response did not reach its transaction callback")
+				}
 				_, final := f.response(t, sequence, 200)
 				if bytes := final.Body().Bytes(); len(bytes) != 0 {
 					t.Fatalf("reliable exchange sent duplicate SDP in final: %q", bytes)
@@ -314,8 +335,10 @@ func TestRecordingReinviteOfferlessNotifiesAfterACKOrReliableAcceptance(t *testi
 				sessionNoEvent(t, accepted)
 				close(confirmWrite)
 				confirmWrite = nil
-				if err := sessionEvent(t, sent); err != nil {
-					t.Fatal(err)
+				if sendResult != nil {
+					if err := sessionEvent(t, sendResult); err != nil {
+						t.Fatal(err)
+					}
 				}
 			} else {
 				f.answer(t, 200, "", nil)
