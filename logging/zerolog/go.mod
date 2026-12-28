@@ -4,7 +4,7 @@ go 1.25.0
 
 require (
 	github.com/rs/zerolog v1.34.0
-	github.com/sipforge/sipforge-go v0.0.0
+	github.com/sipforge/sipforge-go v0.1.0-rc.1
 	go.opentelemetry.io/otel/trace v1.15.0
 )
 

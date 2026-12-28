@@ -366,3 +366,29 @@ Do not implement the library or create all detailed changes up front.
 
 If architecture and roadmap are approved, resume the active change or
 choose the next unblocked one and follow Section 5.
+
+## 15. Release management
+
+Follow [docs/releasing.md](docs/releasing.md) for all release candidates
+and stable releases. Release publication, including commits, pushes, tags
+and the GitHub Release, requires maintainer authorization for that release.
+An explicit instruction to execute an agreed release plan authorizes those
+publication steps within its scope.
+
+- Use Go-compatible Semantic Versioning. Number release candidates as
+  `vMAJOR.MINOR.PATCH-rc.N` and increment `N` for each replacement candidate.
+  Obtain approval before selecting the first stable v1.0.0 public API.
+- Release the root module and both optional logging modules at the same
+  version from the same commit, using directory-prefixed adapter tags.
+  Pin the adapters' root module requirements to that version and preserve
+  the local development replacements.
+- Update the English changelog, installation instructions and release notes.
+  Verify scope, dependencies, licenses, accepted specifications and test
+  evidence. Require successful CI for the exact release commit before tagging.
+- Publish annotated tags together and verify each module from an independent
+  Go project through the public module proxy with the workspace disabled.
+  Publish one GitHub Release for the root tag after those checks, marking
+  prereleases accordingly. Use GitHub's generated source archives.
+- Treat published tags as immutable. Correct a faulty release with a new
+  version and document the failure. Report the exact tags, CI results,
+  external installation results and any outstanding documentation indexing.

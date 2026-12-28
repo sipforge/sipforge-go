@@ -1,12 +1,37 @@
 # SipForge
 
+[![CI](https://github.com/sipforge/sipforge-go/actions/workflows/ci.yml/badge.svg)](https://github.com/sipforge/sipforge-go/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/sipforge/sipforge-go.svg)](https://pkg.go.dev/github.com/sipforge/sipforge-go)
+[![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 SipForge is an independent SIP signaling library for Go. The approved
 architecture targets Go 1.25 or later and uses shared buffers with explicit
-ownership. The project is in implementation and is licensed under MIT.
+ownership. The project is licensed under MIT.
 See the [architecture](docs/architecture.md) and [license](LICENSE).
 
 The Go module is `github.com/sipforge/sipforge-go`. Its root package is
 `sipforge`.
+
+## Installation
+
+Use Go 1.25.0 or later. The first release candidate, `v0.1.0-rc.1`, is
+intended for application integration and interoperability testing. The API
+may change before v1.0.0.
+
+```sh
+go get github.com/sipforge/sipforge-go@v0.1.0-rc.1
+```
+
+Optional structured logging adapters are independently distributed Go modules.
+Install the adapter your application uses:
+
+```sh
+go get github.com/sipforge/sipforge-go/logging/zap@v0.1.0-rc.1
+go get github.com/sipforge/sipforge-go/logging/zerolog@v0.1.0-rc.1
+```
+
+See the [changelog](CHANGELOG.md) and [GitHub releases](https://github.com/sipforge/sipforge-go/releases)
+for release details.
 
 ## SIP URI codec
 
@@ -645,3 +670,4 @@ optional XML declaration.
 - [Requirement coverage](docs/coverage.md)
 - [Implementation progress](docs/progress.md)
 - [Engineering instructions](AGENTS.md)
+- [Release procedure](docs/releasing.md)
