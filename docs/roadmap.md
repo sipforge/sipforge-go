@@ -286,6 +286,6 @@ See [Go-only coverage](coverage.md#go-only-cross-cutting-requirements) for statu
 
 ## Go repository identity
 
-[rename-go-module](../openspec/changes/rename-go-module/) migrates the root and optional logging adapter module paths to
-`github.com/sipforge/sipforge-go`. The change is review-ready after local
-verification and independent review. The SIP handoff mapping is unchanged.
+[rename-go-module](../openspec/changes/archive/2026-12-28-rename-go-module/) migrated the root and optional logging adapter module paths to
+`github.com/sipforge/sipforge-go`. The change is archived after maintainer
+approval. The SIP handoff mapping is unchanged.
