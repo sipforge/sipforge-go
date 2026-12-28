@@ -23,6 +23,8 @@ type Config struct {
 	// DNSResolver supplies configured DNS for named SIP destinations.
 	// The caller owns the resolver and keeps it available until Close.
 	DNSResolver *dns.Resolver
+	// WebSocket configures automatic SIP WebSocket connections.
+	WebSocket WebSocketClientOptions
 	// EnableTransactions installs the transaction receive stage at priority
 	// zero. Register early observers with a lower priority.
 	EnableTransactions bool

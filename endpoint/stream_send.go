@@ -10,6 +10,7 @@ import (
 	"github.com/sipforge/sipforge-go/internal/lifetime"
 	"github.com/sipforge/sipforge-go/internal/socket"
 	"github.com/sipforge/sipforge-go/signaling"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 type streamSend struct {
@@ -42,6 +43,9 @@ func (t *Transport) sendEncodedStream(ctx context.Context, out *SendContext, des
 	}
 	if ctx == nil || !out.live() || !out.ref.Valid() || out.Message() == nil {
 		return TransportSendResult{}, false, errors.New("send requires a context and an owned prepared SIP message")
+	}
+	if err := t.validateWebSocketResponse(out); err != nil {
+		return TransportSendResult{}, false, err
 	}
 	op := &streamSend{caller: ctx, complete: done, afterRelease: afterRelease}
 	op.transportEncodeOptions = options
@@ -90,6 +94,15 @@ func (t *Transport) submitStream(op *streamSend, out *SendContext) (TransportSen
 		}
 		op.wire = wire
 	}
+	if t.state.stream.ws != nil {
+		size, err := sip.DatagramMessageLength(op.wire, t.state.stream.options.Framing)
+		if err != nil {
+			return TransportSendResult{}, false, err
+		}
+		if size != len(op.wire) {
+			return TransportSendResult{}, false, errors.New("SIP WebSocket payload differs from its declared extent")
+		}
+	}
 	inline, err := t.commitStreamSend(op, out)
 	if err != nil {
 		return TransportSendResult{}, false, err
@@ -137,7 +150,7 @@ func (t *Transport) commitStreamSend(op *streamSend, out *SendContext) (bool, er
 		go op.watchCancellation(state)
 	}
 	stream := state.stream
-	inline := stream.sends.Admit(op, state.info.Secure && stream.Phase() == StreamConnected && stream.Ready())
+	inline := stream.sends.Admit(op, stream.ws == nil && state.info.Secure && stream.Phase() == StreamConnected && stream.Ready())
 	state.streamIdleChangedLocked()
 	e.changed.Broadcast()
 	return inline, nil
@@ -181,6 +194,10 @@ func (op *streamSend) watchCancellation(state *transportState) {
 	case <-op.callerDone:
 	}
 	op.cancelWrite(errTransportContextDone)
+	if state.stream.ws != nil {
+		// The WebSocket writer settles canceled sends in FIFO order.
+		return
+	}
 	e := op.endpoint
 	e.mu.Lock()
 	stream := state.stream
@@ -199,6 +216,9 @@ func (state *transportState) runStreamSends() {
 		op, cause := state.nextStreamSend()
 		if op == nil {
 			return
+		}
+		if cause != nil && state.stream.ws != nil && op.canceled(op.callerDone) {
+			cause = signaling.Cause(op.caller)
 		}
 		result := TransportSendResult{Err: cause}
 		if cause == nil {
@@ -257,13 +277,18 @@ func (state *transportState) transmitStream(op *streamSend) TransportSendResult 
 	stream := state.stream
 	ctx, cancel := context.WithTimeout(op.writeCtx, stream.options.WriteTimeout)
 	defer cancel()
+	if stream.ws != nil && op.bodyWritten != nil {
+		// Once a WebSocket write starts, peer delivery can be uncertain even
+		// when no complete SIP payload was confirmed.
+		op.bodyWritten.Store(true)
+	}
 	write := stream.backend.WriteStream(ctx, op.wire)
 	result := TransportSendResult{Count: write.Count, Err: write.Err}
 	switch {
 	case errors.Is(result.Err, errTransportContextDone):
 		writeFailure := streamWriteFailure(result.Err)
 		result.Err = loopContextCause(op.caller)
-		if state.info.Secure && writeFailure != nil {
+		if stream.ws != nil || state.info.Secure && writeFailure != nil {
 			// The TLS backend retires on a failed record write even if it
 			// could not confirm any plaintext progress.
 			result.Err = errors.Join(result.Err, writeFailure)

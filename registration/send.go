@@ -128,7 +128,7 @@ func (r *Client) admitRegistration(draft *registrationDraft, options SendOptions
 	// The operation records its own hold after validating the submission.
 	op := &registrationOperation{
 		client: r, draft: draft, options: options, digest: r.digest,
-		suppress: r.destroyed, explicitTransport: options.Transport != nil,
+		suppress: r.destroyed, pinnedTransport: options.Transport != nil,
 	}
 	op.options.Transport = nil
 	r.active = op

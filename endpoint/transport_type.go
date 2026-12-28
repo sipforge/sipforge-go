@@ -18,6 +18,10 @@ const (
 	TransportTLS6         = transport.TLS6
 	TransportLoop         = transport.Loop
 	TransportLoopDatagram = transport.LoopDatagram
+	TransportWS           = transport.WS
+	TransportWS6          = transport.WS6
+	TransportWSS          = transport.WSS
+	TransportWSS6         = transport.WSS6
 )
 
 // AddressFamily identifies the IP address family of a network transport.

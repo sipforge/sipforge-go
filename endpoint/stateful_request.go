@@ -263,6 +263,10 @@ func (e *Endpoint) startStatefulRequestGuarded(ctx context.Context, out *SendCon
 	if selected := options.Transport; selected != nil && (selected.state == nil || selected.state.endpoint != e) {
 		return nil, ErrUnsuitableTransport
 	}
+	op.delivery.pinnedWebSocket, err = e.webSocketSelection(options.Transport, options.TLSClientPolicy)
+	if err != nil {
+		return nil, err
+	}
 	target, err := out.prepareRequestRoute(RequestRouteOptions{
 		Transport: options.Transport, EnableHiddenRoutes: options.EnableHiddenRoutes,
 	}, true)
@@ -374,10 +378,29 @@ func (op *statefulRequestOperation) locate(caller context.Context, record *trans
 	// Only the location provider receives caller values; transport work sees
 	// the owned context and the captured caller cancellation channel.
 	location := op.delivery.ctx.(signaling.Context).WithValues(caller)
-	locator := statelessOperation{endpoint: op.delivery.endpoint, ctx: location, trace: op.trace, routeDiagnosticsDeferred: true}
+	locator := statelessOperation{
+		endpoint: op.delivery.endpoint, ctx: location, trace: op.trace,
+		pinnedWebSocket: op.delivery.pinnedWebSocket, routeDiagnosticsDeferred: true,
+	}
 	locator.locate(op.route.target, func(candidates []LocationCandidate, err error) {
+		if err == nil && len(candidates) != 0 && candidates[0].Transport.IsWebSocket() &&
+			compatibleWebSocketCandidate(op.route.target, candidates[0]) && !op.delivery.pinnedWebSocket.Address.IsValid() {
+			// Handshake completion returns to the transaction lane, which owns
+			// sending and also discards a late successful connection on close.
+			go attempt.acquireFirstWebSocket(record, candidates)
+			return
+		}
 		record.queueProtocolAction(func() { attempt.startFirst(record, candidates, err) }, nil)
 	})
+}
+
+func (a *statefulRequestAttempt) acquireFirstWebSocket(record *transactionRecord, candidates []LocationCandidate) {
+	candidate := candidates[0]
+	transport, release, cause := a.op.acquire(candidate)
+	record.queueProtocolAction(func() {
+		record.recordLocationDiagnostic(a.op.trace, len(candidates), nil)
+		a.startFirstAcquired(record, candidate, transport, release, cause)
+	}, release)
 }
 
 func (a *statefulRequestAttempt) startFirst(record *transactionRecord, candidates []LocationCandidate, cause error) {
@@ -396,6 +419,10 @@ func (a *statefulRequestAttempt) startFirst(record *transactionRecord, candidate
 		a.canRepeat = a.op.out.Message().BodyReplayable()
 	}
 	transport, release, err := a.op.acquire(candidate)
+	a.startFirstAcquired(record, candidate, transport, release, err)
+}
+
+func (a *statefulRequestAttempt) startFirstAcquired(record *transactionRecord, candidate LocationCandidate, transport *Transport, release func(), err error) {
 	if err != nil {
 		record.retireInLane(TransactionTransportFailure, 0, err)
 		return
@@ -415,7 +442,10 @@ func (op *statefulRequestOperation) failoverEnabled() bool {
 }
 
 func (op *statefulRequestOperation) acquire(candidate LocationCandidate) (*Transport, func(), error) {
-	return op.delivery.acquire(candidate, op.route.target.ReferenceHost, op.options.TLSClientPolicy)
+	if !compatibleWebSocketCandidate(op.route.target, candidate) {
+		return nil, nil, ErrUnsuitableTransport
+	}
+	return op.delivery.acquire(candidate, op.route.target, op.options.TLSClientPolicy)
 }
 
 func (a *statefulRequestAttempt) send(record *transactionRecord, transport *Transport, peer netip.AddrPort, launchFailure *nonInviteLaunchFailure) error {

@@ -312,7 +312,7 @@ func clientTransactionPeer(transport *Transport, peer netip.AddrPort) (netip.Add
 	}
 	if info.Reliable {
 		stream := state.stream
-		if stream == nil || (info.Secure && stream.Direction() != StreamOutbound) {
+		if stream == nil || (info.Secure && !info.Type.IsWebSocket() && stream.Direction() != StreamOutbound) {
 			return netip.AddrPort{}, ErrUnsuitableTransport
 		}
 		if peer != (netip.AddrPort{}) && (peer.Port() != stream.Peer().Port() || peer.Addr().Unmap() != stream.Peer().Addr().Unmap()) {

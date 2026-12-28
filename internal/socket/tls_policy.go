@@ -507,6 +507,7 @@ func validTLSBuiltinSigningKey(signer crypto.Signer) bool {
 	case *rsa.PrivateKey:
 		return key.N != nil && key.D != nil && key.N.Sign() > 0 && key.D.Sign() > 0 && key.Validate() == nil
 	case *ecdsa.PrivateKey:
+		//nolint:staticcheck // Reject incomplete legacy signer values before passing them to crypto/ecdsa.
 		if key.X == nil || key.Y == nil || key.D == nil || key.D.Sign() <= 0 {
 			return false
 		}
@@ -535,6 +536,7 @@ func marshalTLSCredentialPublicKey(key crypto.PublicKey) ([]byte, error) {
 	case *rsa.PublicKey:
 		valid = key != nil && key.N != nil && key.N.Sign() > 0 && key.E >= 3
 	case *ecdsa.PublicKey:
+		//nolint:staticcheck // Legacy signer implementations can supply incomplete coordinates.
 		valid = key != nil && key.Curve != nil && key.X != nil && key.Y != nil
 	case ed25519.PublicKey:
 		valid = len(key) == ed25519.PublicKeySize

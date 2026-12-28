@@ -38,7 +38,7 @@ type loopWork struct {
 
 func (e *Endpoint) transportOperationsFullLocked() bool {
 	work := &e.loopWork
-	return len(work.deliveries)+work.udpSends+work.streamSends >= e.limits.TransportOperations
+	return len(work.deliveries)+work.udpSends+work.streamSends+e.webSocket.receives >= e.limits.TransportOperations
 }
 
 type loopClaim struct {
@@ -98,6 +98,9 @@ func (t *Transport) Send(ctx context.Context, out *SendContext, destination neti
 		state.endpoint.logDiagnosticError(ctx, LogDebug, "transport", "send", "transport send rejected", ErrUnsuitableTransport)
 		return TransportSendResult{}, false, endpointError(op, "", ErrUnsuitableTransport)
 	}
+	if err := t.validateWebSocketResponse(out); err != nil {
+		return TransportSendResult{}, false, endpointError(op, "", err)
+	}
 	logger := state.endpoint.logger
 	if logger.Enabled(LogDebug) || logger.Enabled(LogWarn) || logger.Enabled(LogError) {
 		trace := logger.Capture(ctx)
@@ -118,7 +121,7 @@ func (t *Transport) Send(ctx context.Context, out *SendContext, destination neti
 	case TransportUDP, TransportUDP6:
 		result, err := t.sendUDP(ctx, out, destination)
 		return result, false, endpointError(op, "", err)
-	case TransportTCP, TransportTCP6, TransportTLS, TransportTLS6:
+	case TransportTCP, TransportTCP6, TransportTLS, TransportTLS6, TransportWS, TransportWS6, TransportWSS, TransportWSS6:
 		result, pending, err := t.sendStream(ctx, out, destination, done)
 		return result, pending, endpointError(op, "", err)
 	case TransportLoop, TransportLoopDatagram:

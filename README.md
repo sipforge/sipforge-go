@@ -4,9 +4,9 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/sipforge/sipforge-go.svg)](https://pkg.go.dev/github.com/sipforge/sipforge-go)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-SipForge is an independent SIP signaling library for Go. The approved
-architecture targets Go 1.25 or later and uses shared buffers with explicit
-ownership. The project is licensed under MIT.
+SipForge is an independent SIP signaling library for Go. The development branch
+targets Go 1.26 or later and uses shared buffers with explicit ownership. The
+project is licensed under MIT.
 See the [architecture](docs/architecture.md) and [license](LICENSE).
 
 The Go module is `github.com/sipforge/sipforge-go`. Its root package is
@@ -14,7 +14,8 @@ The Go module is `github.com/sipforge/sipforge-go`. Its root package is
 
 ## Installation
 
-Use Go 1.25.0 or later. The first release candidate, `v0.1.0-rc.1`, is
+Use Go 1.26.0 or later to build the development branch. The first published
+release candidate, `v0.1.0-rc.1`, requires Go 1.25.0 or later and is
 intended for application integration and interoperability testing. The API
 may change before v1.0.0.
 
@@ -132,6 +133,37 @@ policy with `AcquireTLS` to share eligible connections. SIP sends admitted
 during negotiation wait for local verification. An established idle TLS
 stream can complete sends inline. `Transport.TLSInfo` returns a detached
 snapshot of the local negotiation and verification result.
+
+### SIP over WebSocket
+
+Use `Endpoint.StartWS` and `Endpoint.StartWSS` for dedicated WebSocket
+listeners. Supply a certificate through `WSSListenerOptions.Server` and
+configure `Path` and allowed browser origins on the listener as needed.
+The listener owns its port and can close independently of established
+connections. The endpoint closes its upgraded connections on shutdown.
+
+Use `Endpoint.AcquireWebSocket` with a `ws://` or `wss://` URL to select an
+explicit next hop. The URL can include an HTTP path and query. Pass the
+returned transport in the send options and release the acquired handle
+when finished. The SIP Request-URI can identify a different host.
+No local listener is needed to open outbound connections.
+
+For automatic routing use `sip:edge.example;transport=ws` or
+`sips:edge.example;transport=ws`. Configure the request path in
+`Config.WebSocket` when the peer uses a path other than `/`. Configured
+DNS queries `_sip._ws` or `_sips._ws` for a named target without an
+explicit port. The fallback ports are 80 and 443 respectively.
+A SIP URI with `transport=wss` is rejected. WSS verifies the WebSocket
+service identity before upgrading the connection.
+
+Both roles negotiate the `sip` subprotocol and exchange text and
+binary SIP messages. A structured reply uses the connection that
+received its request. For a raw reply pass that connection explicitly.
+An application can retain an incoming transport to send a new request
+back to the browser. Release the handle when finished and handle
+disconnection as a transport failure. See the [RFC 7118 design](openspec/changes/add-sip-websocket-transport/design.md)
+and [third-party notices](THIRD_PARTY_NOTICES.md).
+
 
 ## Routing
 

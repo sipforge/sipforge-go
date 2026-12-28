@@ -3,6 +3,14 @@
 All released versions of SipForge are documented here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Add SIP over WS and WSS clients and dedicated listeners. Clients can connect
+  by WebSocket URL or use SIP URI routing.
+- The minimum Go version is 1.26.0. Use keyed `Config` literals when
+  migrating and write `sips:host;transport=ws` for secure SIP WebSocket
+  location. A SIP URI specifying `transport=wss` now returns a route error.
+
 ## v0.1.0-rc.1 — 2026-12-28
 
 First public release candidate for application integration and interoperability

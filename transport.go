@@ -141,6 +141,18 @@ const TransportLoop = transport.Loop
 
 const TransportLoopDatagram = transport.LoopDatagram
 
+// TransportWS identifies WebSocket over IPv4.
+const TransportWS = transport.WS
+
+// TransportWS6 identifies WebSocket over IPv6.
+const TransportWS6 = transport.WS6
+
+// TransportWSS identifies WebSocket over TLS and IPv4.
+const TransportWSS = transport.WSS
+
+// TransportWSS6 identifies WebSocket over TLS and IPv6.
+const TransportWSS6 = transport.WSS6
+
 // AddressFamily identifies the IP address family of a network transport.
 type AddressFamily = transport.AddressFamily
 
@@ -176,3 +188,18 @@ type UDPRestartOptions = transport.UDPRestartOptions
 func NewTLSClientPolicy(options TLSClientOptions) (*TLSClientPolicy, error) {
 	return endpoint.NewTLSClientPolicy(options)
 }
+
+// WSListenerOptions configures a dedicated SIP WebSocket listener.
+type WSListenerOptions = endpoint.WSListenerOptions
+
+// WSSListenerOptions configures a dedicated TLS SIP WebSocket listener.
+type WSSListenerOptions = endpoint.WSSListenerOptions
+
+// WebSocketAcquireOptions configures an explicit WebSocket upgrade.
+type WebSocketAcquireOptions = endpoint.WebSocketAcquireOptions
+
+// WebSocketClientOptions configures outgoing WebSocket connections.
+type WebSocketClientOptions = endpoint.WebSocketClientOptions
+
+// WebSocketListener owns a dedicated SIP WebSocket listener.
+type WebSocketListener = transport.WebSocketListener

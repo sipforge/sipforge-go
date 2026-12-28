@@ -4,16 +4,18 @@ import (
 	"fmt"
 
 	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 // RequestPreparation applies SIP route edits and retains the original
 // routing state after a strict rewrite. Its zero value is ready to use.
 // Serialize access with edits to the associated message.
 type RequestPreparation struct {
-	message *sip.Message
-	rewrite *sip.RequestRouteRewrite
-	hop     Target
-	ttl     bool
+	message            *sip.Message
+	rewrite            *sip.RequestRouteRewrite
+	hop                Target
+	ttl                bool
+	requestedTransport transport.Type
 }
 
 // Rewrite returns the saved strict edit, including an edit invalidated by
@@ -27,6 +29,19 @@ func (p *RequestPreparation) Rewrite() *sip.RequestRouteRewrite { return p.rewri
 // While a rewrite is saved, prepare only the same message or call Restore
 // before reusing the preparation.
 func (p *RequestPreparation) Prepare(m *sip.Message, options RequestOptions, selectTransport func(Target, bool) (Target, error)) (target Target, appliedStrict bool, err error) {
+	if selectTransport == nil {
+		return p.PrepareWithTransport(m, options, nil)
+	}
+	return p.PrepareWithTransport(m, options, func(target Target, ttl bool, _ transport.Type) (Target, error) {
+		return selectTransport(target, ttl)
+	})
+}
+
+// PrepareWithTransport is like [RequestPreparation.Prepare], with the known
+// transport explicitly named by the selected URI available to the selector.
+// The explicit transport remains available through an intact strict rewrite.
+// An omitted or unknown transport reports Unspecified.
+func (p *RequestPreparation) PrepareWithTransport(m *sip.Message, options RequestOptions, selectTransport func(Target, bool, transport.Type) (Target, error)) (target Target, appliedStrict bool, err error) {
 	if m == nil || !m.IsRequest() {
 		return Target{}, false, fmt.Errorf("%w: preparation requires an editable SIP request", ErrInvalidRoute)
 	}
@@ -39,18 +54,18 @@ func (p *RequestPreparation) Prepare(m *sip.Message, options RequestOptions, sel
 		}
 		target = PreferTLS(p.hop, options.DisableAutomaticTLS)
 		if selectTransport != nil {
-			target, err = selectTransport(target, p.ttl)
+			target, err = selectTransport(target, p.ttl, p.requestedTransport)
 		}
 		return target, false, err
 	}
 
-	plan, err := PlanRequest(m, options)
+	plan, requested, err := planRequest(m, options)
 	if err != nil {
 		return Target{}, false, err
 	}
 	target = plan.Target
 	if selectTransport != nil {
-		target, err = selectTransport(target, plan.TTL)
+		target, err = selectTransport(target, plan.TTL, requested)
 		if err != nil {
 			return Target{}, false, err
 		}
@@ -64,7 +79,7 @@ func (p *RequestPreparation) Prepare(m *sip.Message, options RequestOptions, sel
 		if err != nil {
 			return Target{}, false, fmt.Errorf("%w: %w", ErrInvalidRoute, err)
 		}
-		*p = RequestPreparation{message: m, rewrite: edit, hop: plan.Hop, ttl: plan.TTL}
+		*p = RequestPreparation{message: m, rewrite: edit, hop: plan.Hop, ttl: plan.TTL, requestedTransport: requested}
 		return target, true, nil
 	}
 	return target, false, nil

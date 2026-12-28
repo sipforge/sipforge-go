@@ -144,7 +144,7 @@ func TestTLSPolicyRejectsMalformedBuiltinSigningKeys(t *testing.T) {
 	ca := newHandshakeCA(t, "credential validation root")
 	cert := ca.issue(t, 2, x509.ExtKeyUsageServerAuth, "local identity", []string{handshakeReference}, nil)
 	badECDSA := *cert.PrivateKey.(*ecdsa.PrivateKey)
-	badECDSA.D = nil // The public key still matches the valid certificate.
+	badECDSA.D = nil //nolint:staticcheck // Exercise a malformed signer whose public key still matches.
 	var nilEd25519 ed25519.PrivateKey
 	for _, tc := range []struct {
 		name string

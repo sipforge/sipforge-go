@@ -131,6 +131,15 @@ func (s *Session) SendInvite(ctx context.Context, out *sipforge.SendContext, tra
 	if ctx == nil || out.Message() == nil {
 		return zero, false, sipforge.ErrInvalidTransaction
 	}
+	if transport.Info().Type.IsWebSocket() {
+		selectedPeer, err := r.service.endpoint.CheckWebSocketSelection(transport, options.TLSClientPolicy)
+		if err != nil {
+			return zero, false, err
+		}
+		if peer != (netip.AddrPort{}) && (peer.Port() != selectedPeer.Port() || peer.Addr().Unmap() != selectedPeer.Addr().Unmap()) {
+			return zero, false, sipforge.ErrUnsuitableTransport
+		}
+	}
 	offer, err := InspectDescription(out.Message())
 	if err != nil {
 		return zero, false, err

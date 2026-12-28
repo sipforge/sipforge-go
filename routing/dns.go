@@ -31,6 +31,7 @@ type configuredDNSLocation struct {
 // ResolveDNS locates a SIP target with the configured DNS profile. Literals
 // complete inline without using the resolver. Named targets with a port use
 // address queries. Other names use SRV with the permitted address fallback.
+// WebSocket service owners use _sip._ws for WS and _sips._ws for WSS.
 // If fallback is nonnil, it observes the initial absence before fallback
 // queries begin.
 //
@@ -81,6 +82,10 @@ func (l configuredDNSLocation) resolveService(fallback func(error)) {
 		prefix = "_sip._tcp."
 	case transport.TLS:
 		prefix = "_sips._tcp."
+	case transport.WS:
+		prefix = "_sip._ws."
+	case transport.WSS:
+		prefix = "_sips._ws."
 	}
 	family := dns.ServiceDualStack
 	if l.ipv6Only {

@@ -90,6 +90,7 @@ func (e *Endpoint) bindForwardResponse(in *ReceiveContext, upstream *Transaction
 		up.registration.Valid() && e.transactions.Find(up.Identity.Key) == up &&
 		match.upstreamGeneration == up.resource.Generation()
 	sameProtocol := up.server.ready && protocol != TransportUnspecified && up.server.viaProtocol == protocol
+	flow := captureWebSocketResponseFlow(up.server.flow)
 	e.mu.Unlock()
 	if !live || !sameProtocol || match.upstreamGeneration == 0 {
 		return ErrInvalidTransaction
@@ -102,6 +103,7 @@ func (e *Endpoint) bindForwardResponse(in *ReceiveContext, upstream *Transaction
 		return ErrInvalidTransaction
 	}
 	out.shared.forwardResponseIdentity = &next
+	out.shared.webSocketResponse = flow
 	return nil
 }
 

@@ -36,23 +36,38 @@ type Target struct {
 }
 
 type requestRouteSelection struct {
-	hop      Target
-	uri      *sip.SIPURI
-	hasRoute bool
+	hop                Target
+	uri                *sip.SIPURI
+	hasRoute           bool
+	requestedTransport transport.Type
 }
 
 // DestinationForURI derives an owned next hop from a bare SIP or SIPS URI.
 // A nonempty maddr replaces the destination host. The original host remains
 // available for authentication. This function performs no name lookup.
 func DestinationForURI(uri *sip.URI) (Target, error) {
+	target, _, err := DestinationForURIWithTransport(uri)
+	return target, err
+}
+
+// DestinationForURIWithTransport also reports the known transport explicitly
+// named by the URI, independently of any secure preference. An omitted or
+// unknown transport reports Unspecified. The URI spelling transport=wss is
+// invalid. Use a SIPS URI with transport=ws to select secure WebSocket.
+func DestinationForURIWithTransport(uri *sip.URI) (Target, transport.Type, error) {
 	sipURI, ok := uri.AsSIPURI()
 	if !ok {
-		return Target{}, fmt.Errorf("%w: destination requires a bare SIP or SIPS URI", ErrInvalidRoute)
+		return Target{}, transport.Unspecified, fmt.Errorf("%w: destination requires a bare SIP or SIPS URI", ErrInvalidRoute)
 	}
 	return destinationForSIPURI(sipURI)
 }
 
-func destinationForSIPURI(uri *sip.SIPURI) (Target, error) {
+func destinationForSIPURI(uri *sip.SIPURI) (Target, transport.Type, error) {
+	protocol, _ := uri.Parameter("transport")
+	requested := transport.LookupType(string(protocol))
+	if requested == transport.WSS {
+		return Target{}, transport.Unspecified, fmt.Errorf("%w: use transport=ws with a SIPS URI to select WSS", ErrInvalidRoute)
+	}
 	components := uri.Components()
 	host := string(components.Host)
 	target := Target{
@@ -62,17 +77,16 @@ func destinationForSIPURI(uri *sip.SIPURI) (Target, error) {
 	if maddr, _ := uri.Parameter("maddr"); len(maddr) != 0 {
 		address, err := routeMaddr(maddr)
 		if err != nil {
-			return Target{}, err
+			return Target{}, transport.Unspecified, err
 		}
 		target.Host = address
 	}
-	protocol, _ := uri.Parameter("transport")
-	kind := transport.LookupType(string(protocol))
+	kind := requested
 	if target.RequireSecure {
-		kind = transport.TLS
+		kind = secureTransport(kind)
 	}
 	target.Transport = routeTransport(kind, target.Host)
-	return target, nil
+	return target, requested, nil
 }
 
 func routeMaddr(value []byte) (string, error) {
@@ -95,17 +109,28 @@ func routeMaddr(value []byte) (string, error) {
 }
 
 func routeTransport(kind transport.Type, host string) transport.Info {
-	if ip, err := netip.ParseAddr(host); err == nil && ip.Is6() {
-		switch kind {
-		case transport.UDP:
-			kind = transport.UDP6
-		case transport.TCP:
-			kind = transport.TCP6
-		case transport.TLS:
-			kind = transport.TLS6
-		}
+	if ip, err := netip.ParseAddr(host); err == nil {
+		kind = transportForAddress(kind, ip)
 	}
 	return kind.Info()
+}
+
+func transportForAddress(kind transport.Type, addr netip.Addr) transport.Type {
+	if addr.Is6() {
+		switch kind {
+		case transport.UDP:
+			return transport.UDP6
+		case transport.TCP:
+			return transport.TCP6
+		case transport.TLS:
+			return transport.TLS6
+		case transport.WS:
+			return transport.WS6
+		case transport.WSS:
+			return transport.WSS6
+		}
+	}
+	return kind
 }
 
 // InspectRequest derives the next hop from the current first Route or
@@ -149,9 +174,14 @@ type RequestPlan struct {
 // It validates the multicast TTL profile and accounts for the routing fields
 // after a planned edit. The message remains unchanged.
 func PlanRequest(message *sip.Message, options RequestOptions) (RequestPlan, error) {
+	plan, _, err := planRequest(message, options)
+	return plan, err
+}
+
+func planRequest(message *sip.Message, options RequestOptions) (RequestPlan, transport.Type, error) {
 	selection, err := requestRouteHop(message)
 	if err != nil {
-		return RequestPlan{}, err
+		return RequestPlan{}, transport.Unspecified, err
 	}
 	hop, uri := selection.hop, selection.uri
 	_, hide := uri.Parameter("hide")
@@ -163,16 +193,16 @@ func PlanRequest(message *sip.Message, options RequestOptions) (RequestPlan, err
 	_, ttl := uri.TTL()
 	if ttl {
 		if options.UnicastOnly {
-			return RequestPlan{}, fmt.Errorf("%w: stateless requests require a unicast route", ErrUnsuitableTransport)
+			return RequestPlan{}, transport.Unspecified, fmt.Errorf("%w: stateless requests require a unicast route", ErrUnsuitableTransport)
 		}
 		if err := validateRequestRouteTTL(hop, uri); err != nil {
-			return RequestPlan{}, err
+			return RequestPlan{}, transport.Unspecified, err
 		}
 	}
 	return RequestPlan{
 		Target: PreferTLS(hop, options.DisableAutomaticTLS), Hop: hop,
 		HideFirst: hide, RewriteStrict: strict, TTL: ttl,
-	}, nil
+	}, selection.requestedTransport, nil
 }
 
 func requestRouteHop(m *sip.Message) (requestRouteSelection, error) {
@@ -201,21 +231,29 @@ func requestRouteHop(m *sip.Message) (requestRouteSelection, error) {
 		}
 		return requestRouteSelection{}, ErrMissingRouteSet
 	}
-	hop, err := destinationForSIPURI(uri)
+	hop, requested, err := destinationForSIPURI(uri)
 	if err != nil {
 		return requestRouteSelection{}, err
 	}
 	hop.RequireSecure = hop.RequireSecure || m.RequiresSecureRoute()
-	return requestRouteSelection{hop: hop, uri: uri, hasRoute: hasRoute}, nil
+	return requestRouteSelection{hop: hop, uri: uri, hasRoute: hasRoute, requestedTransport: requested}, nil
 }
 
-// PreferTLS selects TLS for a secure hop when automatic preference is enabled.
-// The secure requirement remains in the returned target in either case.
+// PreferTLS selects TLS, or WSS for a WebSocket hop, when the hop requires
+// security and automatic preference is enabled. The secure requirement remains
+// in the returned target in either case.
 func PreferTLS(hop Target, disableAutomaticTLS bool) Target {
 	if hop.RequireSecure && !disableAutomaticTLS {
-		hop.Transport = routeTransport(transport.TLS, hop.Host)
+		hop.Transport = routeTransport(secureTransport(hop.Transport.Type), hop.Host)
 	}
 	return hop
+}
+
+func secureTransport(kind transport.Type) transport.Type {
+	if kind.IsWebSocket() {
+		return transport.WSS
+	}
+	return transport.TLS
 }
 
 func validateRequestRouteTTL(hop Target, uri *sip.SIPURI) error {
@@ -238,7 +276,8 @@ func validateRequestRouteTTL(hop Target, uri *sip.SIPURI) error {
 func ValidateTransport(hop Target, kind transport.Type, ttl bool) (Target, error) {
 	switch kind {
 	case transport.UDP, transport.UDP6, transport.TCP, transport.TCP6,
-		transport.TLS, transport.TLS6, transport.Loop, transport.LoopDatagram:
+		transport.TLS, transport.TLS6, transport.WS, transport.WS6,
+		transport.WSS, transport.WSS6, transport.Loop, transport.LoopDatagram:
 	default:
 		return Target{}, fmt.Errorf("%w: invalid transport type", ErrUnsuitableTransport)
 	}
@@ -256,6 +295,29 @@ func ValidateTransport(hop Target, kind transport.Type, ttl bool) (Target, error
 	}
 	if addrErr == nil && info.Family != transport.AddressFamilyAny && !info.Family.Matches(addr.Unmap()) {
 		return Target{}, fmt.Errorf("%w: selected address family differs from the destination", ErrUnsuitableTransport)
+	}
+	hop.Transport = info
+	return hop, nil
+}
+
+// ValidateSelectedTransport applies a selected connection to a next hop.
+// requested is the explicit URI transport reported by [DestinationForURIWithTransport]
+// or [RequestPreparation.PrepareWithTransport]. For WebSocket, the explicit
+// connection supplies the network peer independently of the SIP URI's address
+// family. The caller still owns connection availability, peer and lifetime.
+func ValidateSelectedTransport(hop Target, kind, requested transport.Type, ttl bool) (Target, error) {
+	if !kind.IsWebSocket() {
+		return ValidateTransport(hop, kind, ttl)
+	}
+	info := kind.Info()
+	if (hop.RequiresSecureTransport() || requested.Info().Secure) && !info.Secure {
+		return Target{}, fmt.Errorf("%w: route requires a secure transport", ErrUnsuitableTransport)
+	}
+	if ttl {
+		return Target{}, fmt.Errorf("%w: route TTL requires UDP", ErrUnsuitableTransport)
+	}
+	if requested != transport.Unspecified && !requested.IsWebSocket() {
+		return Target{}, fmt.Errorf("%w: selected WebSocket differs from the URI transport", ErrUnsuitableTransport)
 	}
 	hop.Transport = info
 	return hop, nil

@@ -120,7 +120,8 @@ func validResponsePeer(peer netip.AddrPort) bool {
 
 func responseNetworkTransport(kind TransportType) bool {
 	switch kind {
-	case TransportUDP, TransportUDP6, TransportTCP, TransportTCP6, TransportTLS, TransportTLS6:
+	case TransportUDP, TransportUDP6, TransportTCP, TransportTCP6, TransportTLS, TransportTLS6,
+		TransportWS, TransportWS6, TransportWSS, TransportWSS6:
 		return true
 	default:
 		return false

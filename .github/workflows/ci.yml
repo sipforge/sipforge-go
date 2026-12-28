@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        go: ["1.25.x", "1.26.x", "1.27.x"]
+        go: ["1.26.x", "1.27.x"]
         module: [".", logging/zap, logging/zerolog]
     defaults:
       run:
@@ -74,7 +74,7 @@ jobs:
       - name: Run golangci-lint
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
-          version: v2.5.0
+          version: v2.13.2
           working-directory: ${{ matrix.module }}
           verify: false # The lint run loads the config without fetching a separate schema.
           args: --timeout=5m

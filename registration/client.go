@@ -199,17 +199,17 @@ type registrationDraft struct {
 }
 
 type registrationOperation struct {
-	client            *Client
-	draft             *registrationDraft
-	options           SendOptions
-	digest            *auth.DigestClient
-	ctx               context.Context
-	cancel            context.CancelCauseFunc
-	stopEndpoint      func() bool
-	ownerCtx          context.Context
-	refreshCtx        context.Context
-	cancelRefresh     context.CancelCauseFunc
-	explicitTransport bool
+	client          *Client
+	draft           *registrationDraft
+	options         SendOptions
+	digest          *auth.DigestClient
+	ctx             context.Context
+	cancel          context.CancelCauseFunc
+	stopEndpoint    func() bool
+	ownerCtx        context.Context
+	refreshCtx      context.Context
+	cancelRefresh   context.CancelCauseFunc
+	pinnedTransport bool
 
 	attempt       *registrationAttempt
 	retries       int
