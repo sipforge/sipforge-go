@@ -14,6 +14,9 @@ import (
 )
 
 func (r *sessionRecord) locateDialogRequest(ctx context.Context, out *sipforge.SendContext, preferred *sipforge.Transport, tls *sipforge.TLSClientPolicy, complete func(*sipforge.Transport, netip.AddrPort, error)) error {
+	if preferred.Info().Type.IsWebSocket() {
+		return r.selectDialogWebSocket(ctx, out, preferred, tls, complete)
+	}
 	target, err := out.PrepareRequestRoute(sipforge.RequestRouteOptions{})
 	if err != nil {
 		return err
@@ -22,6 +25,9 @@ func (r *sessionRecord) locateDialogRequest(ctx context.Context, out *sipforge.S
 }
 
 func (r *sessionRecord) locateModificationRequest(ctx context.Context, out *sipforge.SendContext, preferred *sipforge.Transport, tls *sipforge.TLSClientPolicy, complete func(*sipforge.Transport, netip.AddrPort, error)) error {
+	if preferred.Info().Type.IsWebSocket() {
+		return r.selectDialogWebSocket(ctx, out, preferred, tls, complete)
+	}
 	target, err := out.PrepareRequestRoute(sipforge.RequestRouteOptions{})
 	if err != nil {
 		return err
@@ -35,6 +41,21 @@ func (r *sessionRecord) locateModificationRequest(ctx context.Context, out *sipf
 		tls = nil
 	}
 	return r.locateTarget(ctx, target, preferred, tls, true, complete)
+}
+
+func (r *sessionRecord) selectDialogWebSocket(ctx context.Context, out *sipforge.SendContext, selected *sipforge.Transport, policy *sipforge.TLSClientPolicy, complete func(*sipforge.Transport, netip.AddrPort, error)) error {
+	if err := context.Cause(ctx); err != nil {
+		return err
+	}
+	peer, err := r.service.endpoint.CheckWebSocketSelection(selected, policy)
+	if err != nil {
+		return err
+	}
+	if _, err := out.PrepareRequestRoute(sipforge.RequestRouteOptions{Transport: selected}); err != nil {
+		return err
+	}
+	complete(selected, peer, nil)
+	return nil
 }
 
 func dialogReferenceHost(info sipforge.DialogInfo) string {
@@ -62,27 +83,43 @@ func (r *sessionRecord) locateTarget(ctx context.Context, target sipforge.RouteT
 			complete(nil, netip.AddrPort{}, err)
 			return
 		}
-		lastErr := sipforge.ErrUnsuitableTransport
 		for _, candidate := range candidates {
-			if target.Transport.Protocol != "" && candidate.Transport.Info().Protocol != target.Transport.Protocol {
-				continue
+			if candidate.Transport.IsWebSocket() {
+				go completeDialogLocation(ctx, e, target, candidates, preferred, tls, sequence, complete)
+				return
 			}
-			transport, err := acquireDialogTransport(e, candidate, target.ReferenceHost, preferred, tls, sequence)
-			if err != nil {
-				lastErr = err
-				continue
-			}
-			defer transport.Release()
-			complete(transport, candidate.Address, nil)
-			return
 		}
-		complete(nil, netip.AddrPort{}, lastErr)
+		completeDialogLocation(ctx, e, target, candidates, preferred, tls, sequence, complete)
 	})
 }
 
-func acquireDialogTransport(e *sipforge.Endpoint, candidate sipforge.LocationCandidate, referenceHost string, preferred *sipforge.Transport, tls *sipforge.TLSClientPolicy, resolveTarget bool) (*sipforge.Transport, error) {
+func completeDialogLocation(ctx context.Context, e *sipforge.Endpoint, target sipforge.RouteTarget, candidates []sipforge.LocationCandidate, preferred *sipforge.Transport, policy *sipforge.TLSClientPolicy, sequence bool, complete func(*sipforge.Transport, netip.AddrPort, error)) {
+	lastErr := sipforge.ErrUnsuitableTransport
+	for _, candidate := range candidates {
+		if err := context.Cause(ctx); err != nil {
+			complete(nil, netip.AddrPort{}, err)
+			return
+		}
+		if target.Transport.Protocol != "" && candidate.Transport.Info().Protocol != target.Transport.Protocol {
+			continue
+		}
+		selected, err := acquireDialogTransport(ctx, e, candidate, target, preferred, policy, sequence)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		defer selected.Release()
+		complete(selected, candidate.Address, nil)
+		return
+	}
+	complete(nil, netip.AddrPort{}, lastErr)
+}
+
+func acquireDialogTransport(ctx context.Context, e *sipforge.Endpoint, candidate sipforge.LocationCandidate, target sipforge.RouteTarget, preferred *sipforge.Transport, tls *sipforge.TLSClientPolicy, resolveTarget bool) (*sipforge.Transport, error) {
 	sameType := preferred.Info().Type == candidate.Transport
 	switch candidate.Transport {
+	case sipforge.TransportWS, sipforge.TransportWS6, sipforge.TransportWSS, sipforge.TransportWSS6:
+		return e.AcquireWebSocketCandidate(ctx, target, candidate, tls)
 	case sipforge.TransportUDP, sipforge.TransportUDP6:
 		if sameType {
 			if transport := preferred.Retain(); transport != nil {
@@ -100,6 +137,7 @@ func acquireDialogTransport(e *sipforge.Endpoint, candidate sipforge.LocationCan
 		}
 		return e.AcquireTCP(candidate.Address, sipforge.TCPAcquireOptions{})
 	case sipforge.TransportTLS, sipforge.TransportTLS6:
+		referenceHost := target.ReferenceHost
 		if referenceHost == "" {
 			referenceHost = candidate.Address.Addr().Unmap().WithZone("").String()
 		}

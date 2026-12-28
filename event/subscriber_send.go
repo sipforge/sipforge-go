@@ -29,7 +29,8 @@ type SubscribeSendOptions struct {
 	// logical send. Ordinary transaction callbacks still receive the challenge.
 	Digest *auth.DigestClient
 	// TLSClientPolicy optionally supplies trust and client credentials for
-	// outgoing TLS and must verify the selected route's reference identity.
+	// outgoing TLS or WSS. A newly acquired connection verifies the route's
+	// reference identity. A pinned WSS connection must use the same policy.
 	TLSClientPolicy *sipforge.TLSClientPolicy
 }
 
@@ -365,11 +366,27 @@ type subscriptionRequestRoute struct {
 }
 
 func locateSubscriptionRequest(ctx context.Context, endpoint *sipforge.Endpoint, out *sipforge.SendContext, preferred *sipforge.Transport, route subscriptionRequestRoute, complete func(*sipforge.Transport, netip.AddrPort, error)) error {
-	target, err := out.PrepareRequestRoute(sipforge.RequestRouteOptions{EnableHiddenRoutes: route.hidden})
+	selected := preferred.Info()
+	options := sipforge.RequestRouteOptions{EnableHiddenRoutes: route.hidden}
+	if selected.Type.IsWebSocket() {
+		peer, err := endpoint.CheckWebSocketSelection(preferred, route.tls)
+		if err != nil {
+			return err
+		}
+		if route.peer != (netip.AddrPort{}) && (route.peer.Port() != peer.Port() || route.peer.Addr().Unmap() != peer.Addr().Unmap()) {
+			return sipforge.ErrUnsuitableTransport
+		}
+		options.Transport = preferred
+		if _, err := out.PrepareRequestRoute(options); err != nil {
+			return err
+		}
+		complete(preferred, peer, nil)
+		return nil
+	}
+	target, err := out.PrepareRequestRoute(options)
 	if err != nil {
 		return err
 	}
-	selected := preferred.Info()
 	if route.peer != (netip.AddrPort{}) {
 		transport := preferred
 		if selected.Secure {
@@ -392,31 +409,43 @@ func locateSubscriptionRequest(ctx context.Context, endpoint *sipforge.Endpoint,
 			complete(nil, netip.AddrPort{}, err)
 			return
 		}
-		lastErr := sipforge.ErrUnsuitableTransport
 		for _, candidate := range candidates {
-			if err := context.Cause(ctx); err != nil {
-				complete(nil, netip.AddrPort{}, err)
+			if candidate.Transport.IsWebSocket() {
+				go completeSubscriptionLocation(ctx, endpoint, target, candidates, preferred, route.tls, complete)
 				return
 			}
-			if target.Transport.Protocol != "" && target.Transport.Protocol != candidate.Transport.Info().Protocol {
-				continue
-			}
-			transport, err := acquireSubscriptionTransport(endpoint, candidate, target.ReferenceHost, preferred, route.tls)
-			if err != nil {
-				lastErr = err
-				continue
-			}
-			defer transport.Release()
-			complete(transport, candidate.Address, nil)
-			return
 		}
-		complete(nil, netip.AddrPort{}, lastErr)
+		completeSubscriptionLocation(ctx, endpoint, target, candidates, preferred, route.tls, complete)
 	})
 }
 
-func acquireSubscriptionTransport(endpoint *sipforge.Endpoint, candidate sipforge.LocationCandidate, reference string, preferred *sipforge.Transport, tls *sipforge.TLSClientPolicy) (*sipforge.Transport, error) {
+func completeSubscriptionLocation(ctx context.Context, endpoint *sipforge.Endpoint, target sipforge.RouteTarget, candidates []sipforge.LocationCandidate, preferred *sipforge.Transport, policy *sipforge.TLSClientPolicy, complete func(*sipforge.Transport, netip.AddrPort, error)) {
+	lastErr := sipforge.ErrUnsuitableTransport
+	for _, candidate := range candidates {
+		if err := context.Cause(ctx); err != nil {
+			complete(nil, netip.AddrPort{}, err)
+			return
+		}
+		if target.Transport.Protocol != "" && target.Transport.Protocol != candidate.Transport.Info().Protocol {
+			continue
+		}
+		selected, err := acquireSubscriptionTransport(ctx, endpoint, candidate, target, preferred, policy)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		defer selected.Release()
+		complete(selected, candidate.Address, nil)
+		return
+	}
+	complete(nil, netip.AddrPort{}, lastErr)
+}
+
+func acquireSubscriptionTransport(ctx context.Context, endpoint *sipforge.Endpoint, candidate sipforge.LocationCandidate, target sipforge.RouteTarget, preferred *sipforge.Transport, tls *sipforge.TLSClientPolicy) (*sipforge.Transport, error) {
 	sameType := preferred.Info().Type == candidate.Transport
 	switch candidate.Transport {
+	case sipforge.TransportWS, sipforge.TransportWS6, sipforge.TransportWSS, sipforge.TransportWSS6:
+		return endpoint.AcquireWebSocketCandidate(ctx, target, candidate, tls)
 	case sipforge.TransportUDP, sipforge.TransportUDP6:
 		if sameType {
 			if selected := preferred.Retain(); selected != nil {
@@ -432,6 +461,7 @@ func acquireSubscriptionTransport(endpoint *sipforge.Endpoint, candidate sipforg
 		}
 		return endpoint.AcquireTCP(candidate.Address, sipforge.TCPAcquireOptions{})
 	case sipforge.TransportTLS, sipforge.TransportTLS6:
+		reference := target.ReferenceHost
 		if tls != nil && !tls.MatchesReferenceIdentity(reference) {
 			return nil, sipforge.ErrUnsuitableTransport
 		}

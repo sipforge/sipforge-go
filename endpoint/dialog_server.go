@@ -405,6 +405,10 @@ func (t *InviteResponseTemplate) prepare(code int, reason string) (*SendContext,
 	inDialog := t.wire.InDialog()
 	eligible := info.State != DialogTerminated && tx != nil && tx.registration.Valid() && tx.dialog == r &&
 		(!inDialog && r.initialTx == tx || inDialog && info.State == DialogConfirmed)
+	var flow webSocketResponseFlow
+	if eligible {
+		flow = captureWebSocketResponseFlow(tx.server.flow)
+	}
 	e.mu.Unlock()
 	if !eligible {
 		return nil, ErrDialogState
@@ -417,6 +421,7 @@ func (t *InviteResponseTemplate) prepare(code int, reason string) (*SendContext,
 		return nil, err
 	}
 	out := newSendContext(e, message)
+	out.shared.webSocketResponse = flow
 	out.shared.dialog = r
 	if inviteSuccess(code) {
 		out.shared.inviteFinalContact = info.Contact

@@ -20,13 +20,15 @@ type ResponseRoute struct {
 // top Via and the receiving transport. Datagram maddr takes precedence over
 // received and sent-by. Reliable transports use received or sent-by.
 // The original sent-by host stays in ReferenceHost. The caller handles
-// immediate submission on a live receive flow.
+// immediate submission on a live receive flow. For WebSocket the target is
+// informational. Responses require the original live connection.
 func ResponseTarget(via *sip.ViaHeader, kind transport.Type) (Target, error) {
 	if via == nil {
 		return Target{}, ErrInvalidRoute
 	}
 	switch kind {
-	case transport.UDP, transport.UDP6, transport.TCP, transport.TCP6, transport.TLS, transport.TLS6:
+	case transport.UDP, transport.UDP6, transport.TCP, transport.TCP6, transport.TLS, transport.TLS6,
+		transport.WS, transport.WS6, transport.WSS, transport.WSS6:
 	default:
 		return Target{}, ErrUnsuitableTransport
 	}

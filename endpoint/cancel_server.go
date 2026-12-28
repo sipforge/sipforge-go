@@ -429,6 +429,7 @@ func (r *transactionRecord) runInviteCancellation() {
 		return
 	}
 	response.out = newSendContext(e, message)
+	response.out.shared.webSocketResponse = out.shared.webSocketResponse
 	response.expectedTag = responseToTag(message)
 	// An accepted attempt reports failures through transaction completion.
 	_, _, _ = r.startServerResponse(response, true)

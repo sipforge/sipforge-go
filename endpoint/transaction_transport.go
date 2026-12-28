@@ -44,6 +44,9 @@ func (r *transactionRecord) sendPreparedGuarded(ctx context.Context, out *SendCo
 	if transport == nil || transport.state == nil || transport.state.endpoint != r.endpoint {
 		return TransportSendResult{}, false, nil, ErrUnsuitableTransport
 	}
+	if err := transport.validateWebSocketResponse(out); err != nil {
+		return TransportSendResult{}, false, nil, err
+	}
 	guards, err := r.forwardingSendGuards(out, guards)
 	if err != nil {
 		return TransportSendResult{}, false, nil, err
@@ -135,7 +138,7 @@ func (r *transactionRecord) prepareClientTransactionRequest(out *SendContext, he
 	if prepared == nil {
 		_, err = out.prepareRequestRoute(RequestRouteOptions{Transport: held, EnableHiddenRoutes: enableHiddenRoutes}, true)
 	} else {
-		_, err = selectRequestTransport(prepared.target, held, false)
+		_, err = selectRequestTransport(prepared.target, held, prepared.target.Transport.Type, false)
 	}
 	if err != nil {
 		return err

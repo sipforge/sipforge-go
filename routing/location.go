@@ -116,27 +116,21 @@ func locationTransport(target Target) (transport.Type, bool, error) {
 		kind = transport.TCP
 	case transport.TLS, transport.TLS6:
 		kind = transport.TLS
+	case transport.WS, transport.WS6:
+		kind = transport.WS
+	case transport.WSS, transport.WSS6:
+		kind = transport.WSS
 	default:
 		return transport.Unspecified, false, fmt.Errorf("%w: unsupported transport type %d", ErrInvalidLocation, target.Transport.Type)
 	}
 	if target.RequiresSecureTransport() {
-		kind = transport.TLS
+		kind = secureTransport(kind)
 	}
 	return kind, target.Transport.Type.Info().Family == transport.AddressFamilyIPv6, nil
 }
 
 func locationCandidate(name string, kind transport.Type, addr netip.Addr, port uint16) Candidate {
-	if addr.Is6() {
-		switch kind {
-		case transport.UDP:
-			kind = transport.UDP6
-		case transport.TCP:
-			kind = transport.TCP6
-		case transport.TLS:
-			kind = transport.TLS6
-		}
-	}
-	return Candidate{Name: name, Address: netip.AddrPortFrom(addr, port), Transport: kind}
+	return Candidate{Name: name, Address: netip.AddrPortFrom(addr, port), Transport: transportForAddress(kind, addr)}
 }
 
 // Keep an application cancellation cause available without invoking methods

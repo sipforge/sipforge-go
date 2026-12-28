@@ -1,6 +1,6 @@
 # SipForge architecture
 
-**Approved by the maintainer.** This is the implementation baseline for an independent Go SIP signaling library under the repository's MIT license. It targets Go 1.25 or later, uses a single public `sip.Message` type and provides automatic progress without application polling. The [Go requirements](go-requirements.md) record the approved adaptations of the handoff.
+**Approved by the maintainer.** This is the implementation baseline for an independent Go SIP signaling library under the repository's MIT license. It targets Go 1.26 or later, uses a single public `sip.Message` type and provides automatic progress without application polling. The [Go requirements](go-requirements.md) record the approved adaptations of the handoff.
 
 [Implementation roadmap](roadmap.md) · [Requirement coverage](coverage.md) · [Go reuse review](stdlib.md) · [Shared buffers](adr/0001-shared-buffers.md) · [Concurrent execution and lifetime](adr/0002-poll-and-lifetime.md) · [Structured logging](adr/0003-structured-logging.md)
 
@@ -20,7 +20,11 @@ The Go implementation uses the root module `github.com/sipforge/sipforge-go`. Th
 
 ### Go compatibility
 
-The maintainer selected **Go 1.25.0** as the minimum for SipForge. On module initialization, set [the go directive](https://go.dev/doc/modules/gomod-ref#go) to `go 1.25.0` and omit a `toolchain` directive. The proposed APIs and shared-buffer design fit this baseline. [Pion SDP v3.0.20](https://github.com/pion/sdp/blob/v3.0.20/go.mod) declares Go 1.24.0. Check the resolved dependency graph when adding it or any other dependency. Raising the minimum requires maintainer approval.
+The maintainer selected **Go 1.26.0** as the minimum for SIP WebSocket
+support and the current development branch. Set the workspace, root and
+adapter `go` directives together. The original release candidate targets
+Go 1.25.0. The `coder/websocket` dependency declares Go 1.26. Verify the
+resolved module graph and avoid a mandatory toolchain directive.
 
 Use a current stable Go release for development and benchmarks. For production, use a patched release within the [Go support window](https://go.dev/doc/devel/release#policy). Verify source compatibility separately on the minimum series as described in the [roadmap](roadmap.md#go-compatibility-checks).
 
@@ -487,6 +491,18 @@ Digest algorithm availability follows implementation support and policy independ
 Keep network addresses typed with family, port and zone. Separate endpoint parsing from numeric conversion and platform lookup. Restrict socket behavior to its defined profiles. An attached UDP socket transfers ownership on success. Separate bind, published identity, Via, Contact and observed peer. Serialize pause and restart outside transport callbacks. Keep the local loop transport's delay, discard and failure controls deterministic. Reuse eligible TCP connections by peer and type and TLS connections additionally by server name and compatible security policy. Explicit selectors, connection failure, EOF, inactivity and graceful or forced withdrawal affect acquisition separately from held lifetime.
 
 Route responses using the existing reliable flow or Via, received, maddr and rport as applicable. A helper preference cannot authorize a SIPS downgrade.
+
+### SIP WebSocket transport
+
+[RFC 7118](https://www.rfc-editor.org/rfc/rfc7118.html) adds a reliable
+WebSocket transport to the endpoint for clients and dedicated listeners.
+It uses one WebSocket message per SIP message and permits an omitted
+Content-Length on receipt. TCP and TLS keep byte-stream framing.
+WebSocket responses use the original receiving connection. The endpoint
+keeps observed socket addresses independent of the WebSocket authority
+used for HTTP and TLS verification. The existing Go handoff requirements
+remain applicable to their respective transport profiles. See the
+[approved design and handoff mapping](../openspec/changes/add-sip-websocket-transport/design.md).
 
 ### Name resolution
 

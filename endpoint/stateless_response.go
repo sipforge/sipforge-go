@@ -88,6 +88,9 @@ func (e *Endpoint) sendStatelessResponse(ctx context.Context, out *SendContext, 
 	if in == nil || in.endpoint != e {
 		return nil, fmt.Errorf("%w: response requires its original endpoint and receive context", ErrInvalidRoute)
 	}
+	if err := in.transport.validateWebSocketResponse(out); err != nil {
+		return nil, err
+	}
 	method, status := in.message.Method(), out.Message().StatusCode()
 	if (method.Kind() == sip.MethodCancel && cancelChallengeStatus(status)) || obsoleteReferResponse(string(method.Token()), status) {
 		return nil, ErrInvalidTransaction
@@ -108,6 +111,9 @@ func (e *Endpoint) sendStatelessResponse(ctx context.Context, out *SendContext, 
 	state, via, err := in.responseRouteInput()
 	if err != nil {
 		return nil, err
+	}
+	if state.info.Type.IsWebSocket() {
+		return nil, ErrTransportUnavailable
 	}
 	if state.info.Datagram && len(via.MAddr()) == 0 {
 		if rport, _ := via.RPort(); rport != sip.ViaRPortAbsent {
@@ -215,7 +221,7 @@ func (op *statelessOperation) sendLocatedResponse(candidates []LocationCandidate
 		return
 	}
 	selected, release, candidate, err := signaling.SelectResponse(candidates, target, func(candidate LocationCandidate) (*Transport, func(), error) {
-		return op.acquire(candidate, target.ReferenceHost, policy)
+		return op.acquire(candidate, target, policy)
 	})
 	if err != nil {
 		op.completeResponse(nil, candidate, TransportSendResult{Err: err}, complete, nil)

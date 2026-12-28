@@ -121,6 +121,17 @@ func (op *registrationOperation) selectRegistrationVia(attempt *registrationAtte
 	if err != nil {
 		return sipforge.PublishedAddress{}, err
 	}
+	if info.Info.Type.IsWebSocket() && op.options.Transport == nil {
+		pinned, err := r.port.HoldTransport(held, false)
+		if err != nil {
+			held.Release()
+			return sipforge.PublishedAddress{}, err
+		}
+		// Keep authentication continuation and scheduled refresh on the
+		// same WebSocket. A lost connection requires explicit recovery.
+		op.options.Transport = pinned
+		op.pinnedTransport = true
+	}
 	attempt.transport = held
 	attempt.transportSnapshot = TransportSnapshot(info)
 	if r.viaFlow == flow {

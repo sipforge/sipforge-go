@@ -74,7 +74,6 @@ type tcpFactory struct {
 }
 
 type streamBackend interface {
-	ReadStream(context.Context, []byte) socket.IOResult
 	WriteStream(context.Context, []byte) socket.IOResult
 	Close() error
 }
@@ -83,6 +82,7 @@ type streamState struct {
 	// backend is assigned at most once under Endpoint.mu, before readiness.
 	backend streamBackend
 	tls     *tlsTransportState
+	ws      *webSocketStream
 	options TCPListenerOptions
 	parser  *sip.Parser
 	transport.StreamLifecycle
@@ -486,6 +486,9 @@ func (state *transportState) announceStreamConnected(local netip.AddrPort) (read
 	}
 	state.local = local
 	stream.BeginConnected(time.Now())
+	if stream.ws != nil {
+		stream.ws.established = true
+	}
 	if stream.tls != nil {
 		stream.tls.established = true
 	}
@@ -590,7 +593,7 @@ func (state *transportState) claimStreamTerminationModeLocked(cause error, order
 	if cause == nil {
 		cause = net.ErrClosed
 	}
-	orderly = orderly && !e.closing && stream.tls != nil && stream.Phase() == StreamConnected &&
+	orderly = orderly && !e.closing && (stream.tls != nil || stream.ws != nil) && stream.Phase() == StreamConnected &&
 		stream.backend != nil
 	var connect *tlsConnectWork
 	if stream.tls != nil && stream.backend == nil {
@@ -598,6 +601,9 @@ func (state *transportState) claimStreamTerminationModeLocked(cause error, order
 	}
 	connecting := stream.Phase() == StreamConnecting && stream.tls == nil && !e.closing
 	stream.Disconnect(cause, orderly)
+	if stream.ws != nil && (e.closing || !transport.WebSocketPeerClosed(cause)) {
+		state.dropWebSocketFramesLocked()
+	}
 	e.timers.Cancel(&stream.idle)
 	e.streamWork++
 	e.changed.Broadcast()
@@ -656,7 +662,11 @@ func (terminal streamTermination) run() {
 	if terminal.backend != nil {
 		if terminal.orderly && state.waitOrderlyStreamClose() {
 			ctx, cancel := context.WithTimeout(context.Background(), stream.options.WriteTimeout)
-			_ = terminal.backend.(*socket.TLSStream).CloseGracefully(ctx)
+			if stream.ws != nil {
+				_ = stream.ws.conn.CloseGracefully(ctx)
+			} else {
+				_ = terminal.backend.(*socket.TLSStream).CloseGracefully(ctx)
+			}
 			cancel()
 		}
 		_ = terminal.backend.Close()

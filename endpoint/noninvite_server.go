@@ -476,6 +476,9 @@ func (r *transactionRecord) startServerResponse(response serverResponse, accepte
 	if flow := r.server.flow; flow != nil {
 		return r.sendServerResponse(response, accepted, flow, r.server.route.ImmediatePeer)
 	}
+	if r.server.route.Target.Transport.Type.IsWebSocket() {
+		return r.rejectServerAttempt(response, accepted, ErrTransportUnavailable)
+	}
 	if !accepted {
 		response.out = response.out.transfer("transaction response")
 	}
@@ -545,7 +548,7 @@ func (r *transactionRecord) sendLocatedServerResponse(response serverResponse, l
 		if candidate.Address.Port() != target.Port || candidate.Transport.Info().Protocol != target.Transport.Protocol {
 			continue
 		}
-		transport, release, err := flow.acquire(candidate, target.ReferenceHost, nil)
+		transport, release, err := flow.acquire(candidate, target, nil)
 		if err == nil {
 			r.recordTransportSelection(response.trace, candidate.Transport)
 			defer release()

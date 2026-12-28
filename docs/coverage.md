@@ -1450,3 +1450,30 @@ The [default lookup](architecture.md#name-resolution) uses Go's platform resolve
 | 20 | [Optional XML declaration](../handoff/openspec/specs/xml-utilities/spec.md#L246) | 1 | 60 `add-xml-tree` | Adapt | Archived | [TestXMLTreeMarshalPreservesOrderReferencesAndOutputCount](../xmltree/xmltree_test.go#L153) · [Verification](progress.md#60-add-xml-tree) |
 | 21 | [Serialized byte count](../handoff/openspec/specs/xml-utilities/spec.md#L256) | 1 | 60 `add-xml-tree` | Adapt | Archived | [TestXMLTreeMarshalPreservesOrderReferencesAndOutputCount](../xmltree/xmltree_test.go#L153) · [Verification](progress.md#60-add-xml-tree) |
 | 22 | [Serialization failure for insufficient capacity](../handoff/openspec/specs/xml-utilities/spec.md#L266) | 1 | 60 `add-xml-tree` | Adapt | Archived | [TestXMLTreeMarshalDoesNotWritePastSuppliedLength](../xmltree/xmltree_test.go#L211) · [Verification](progress.md#60-add-xml-tree) |
+
+## SIP WebSocket extension
+
+[OpenSpec change](../openspec/changes/add-sip-websocket-transport/) ·
+[handoff mapping and profile exceptions](../openspec/changes/add-sip-websocket-transport/design.md#context)
+
+| Requirement source | Scope | Change | Status | Evidence |
+| --- | --- | --- | --- | --- |
+| [RFC 7118 §4.1](https://www.rfc-editor.org/rfc/rfc7118.html#section-4.1), [§7](https://www.rfc-editor.org/rfc/rfc7118.html#section-7) and [§9](https://www.rfc-editor.org/rfc/rfc7118.html#section-9) | Dedicated listeners, SIP upgrade, HTTP authentication and WSS certificate verification | 104 | Review-ready | [Upgrade and certificate tests](../transport/websocket_wire_test.go), [WSS mutual authentication](../transport/websocket_tls_test.go), [HTTP authorization and cancellation](../integration/websocket/upgrade_test.go) |
+| [RFC 7118 §4.2](https://www.rfc-editor.org/rfc/rfc7118.html#section-4.2) and [§6](https://www.rfc-editor.org/rfc/rfc7118.html#section-6) | Message boundaries, UTF-8, binary payloads, limits and WebSocket control traffic | 104 | Review-ready | [Frame, control and timeout integration](../integration/websocket/wire_test.go), [FIFO and capacity tests](../endpoint/websocket_lifecycle_test.go), `FuzzWebSocketMaskCheck` |
+| [RFC 7118 §5](https://www.rfc-editor.org/rfc/rfc7118.html#section-5) | Reliable transactions, Via, URI selection, connection affinity and discovery | 104 | Review-ready | [Routing and SRV](../routing/websocket_test.go), [bidirectional WS/WSS](../integration/websocket/exchange_test.go), [INVITE failure ACK](../integration/websocket/transaction_test.go), [INVITE success and SRV](../invite/websocket_session_test.go), [WSS REGISTER and refresh](../registration/websocket_transport_test.go), [subscriptions](../event/websocket_subscription_test.go) |
+
+Independent implementation review covered transport admission, retirement,
+queued sends, control frames and cancellation. The protocol review covered
+RFC 7118 routing and framing and RFC 6455 handshake and masking. Both passed
+after fixes. The registration budget conservatively retains the handshake
+reservation until its owner returns. A concurrent acquisition at the limit
+can receive a capacity refusal during the brief overlap with publication.
+
+Verification on Darwin ARM64 used Go 1.26.11 and 1.27.5 with
+`GOWORK=off` and `GOTOOLCHAIN=local`. Build, vet, ordinary tests, race tests
+and module verification passed for the root, Zap and Zerolog modules.
+Golangci-lint v2.13.2 reported zero issues in all modules. OpenSpec strict
+validation passed for the change and all 35 accepted specifications. The
+bounded mask-check fuzz run passed 13,190 mutations. A separate Go 1.26
+consumer compiled the public examples and confirmed package dependency
+isolation for optional logging and tracing.

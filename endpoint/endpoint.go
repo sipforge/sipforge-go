@@ -52,6 +52,7 @@ type Endpoint struct {
 	udpWork                int
 	tcpListeners           []*tcpFactory
 	tlsListeners           []*tlsFactory
+	webSocket              webSocketService
 	streamWork             int
 	streamReadBytes        int
 	statelessOperations    int
@@ -79,6 +80,10 @@ func NewEndpoint(cfg Config) (_ *Endpoint, err error) {
 	limits := defaultEndpointLimits(cfg.Limits)
 	if err := limits.validate(); err != nil {
 		return nil, err
+	}
+	webSocket, err := newWebSocketService(cfg.WebSocket)
+	if err != nil {
+		return nil, endpointError("configure WebSocket client", "", err)
 	}
 	transactionTimers, err := transaction.DefaultTimers().Update(cfg.TransactionTimers)
 	if err != nil {
@@ -140,6 +145,7 @@ func NewEndpoint(cfg Config) (_ *Endpoint, err error) {
 		timers:            timers,
 		io:                io,
 		tls:               handshakes,
+		webSocket:         webSocket,
 		frameQuota:        frame.NewQuota(limits.FrameHolds, limits.FrameRetentionBytes, references),
 		references:        references,
 		reportReferences:  reportReferences,
@@ -262,6 +268,7 @@ func (e *Endpoint) Close() (err error) {
 
 	e.cancelStateless(ErrEndpointClosed)
 	cancelLocations()
+	wsErr := e.closeWebSocketListeners()
 	pausedErr := transport.ClosePausedUDP(paused)
 	ioErr := e.io.Close()
 	e.closeStreams()
@@ -278,7 +285,7 @@ func (e *Endpoint) Close() (err error) {
 	e.waitStatelessOperations()
 	e.closeTransactions()
 	err = errors.Join(endpointError("close paused UDP sockets", "", pausedErr),
-		endpointError("close endpoint I/O service", "", ioErr), e.closeModules())
+		endpointError("close endpoint I/O service", "", ioErr), wsErr, e.closeModules())
 	e.publishReferenceReport()
 	for _, exit := range exits {
 		exit(e)

@@ -38,6 +38,7 @@ type sendState struct {
 	forwardRequest          *forwardRequestState
 	forwardStrictRoute      forwardStrictRoute
 	forwardResponseIdentity *[32]byte
+	webSocketResponse       webSocketResponseFlow
 	registration            *registrationbridge.Draft
 	redirectInvite          bool
 	uriReplacement          bool
@@ -158,6 +159,7 @@ func (out *SendContext) Release() {
 		out.shared.forwardRequest = nil
 		out.shared.forwardStrictRoute = forwardStrictRoute{}
 		out.shared.forwardResponseIdentity = nil
+		out.shared.webSocketResponse = webSocketResponseFlow{}
 		out.shared.registration = nil
 	}
 	out.shared = nil

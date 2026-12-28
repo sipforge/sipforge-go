@@ -88,7 +88,7 @@ func (e *Endpoint) checkTransportCapacityLocked() error {
 	if e.closing {
 		return ErrEndpointClosed
 	}
-	if e.transports.Len() >= e.limits.TransportRegistrations {
+	if e.transports.Len()+e.webSocket.establishing >= e.limits.TransportRegistrations {
 		return ErrEndpointCapacity
 	}
 	return nil

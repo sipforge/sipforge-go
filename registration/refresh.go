@@ -84,7 +84,7 @@ func (r *Client) scheduleRegistrationRefreshLocked(op *registrationOperation, at
 		}
 		return sipforge.ErrEndpointCapacity
 	}
-	if op.explicitTransport {
+	if op.pinnedTransport {
 		// Transfer the operation's hold to the renewal plan.
 		op.options.Transport = nil
 	} else {

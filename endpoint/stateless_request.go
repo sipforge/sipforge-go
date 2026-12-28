@@ -52,7 +52,11 @@ func (e *Endpoint) SendRequest(ctx context.Context, out *SendContext, options St
 	if err != nil {
 		return TransportSendResult{}, false, endpointError(operation, "", err)
 	}
-	target, err := out.prepareRequestRoute(RequestRouteOptions{Transport: op.selected, EnableHiddenRoutes: options.EnableHiddenRoutes}, true)
+	op.pinnedWebSocket, err = e.webSocketSelection(op.selected, options.TLSClientPolicy)
+	var target RouteTarget
+	if err == nil {
+		target, err = out.prepareRequestRoute(RequestRouteOptions{Transport: op.selected, EnableHiddenRoutes: options.EnableHiddenRoutes}, true)
+	}
 	if err == nil {
 		err = message.EnableSIPSRouteWire()
 	}
@@ -93,13 +97,30 @@ func (r *statelessRequest) located(candidates []LocationCandidate, err error) {
 }
 
 func (r *statelessRequest) attempt(candidate LocationCandidate, done func(*Transport, func(), TransportSendResult)) (*Transport, func(), TransportSendResult, bool) {
+	if candidate.Transport.IsWebSocket() && r.op.selected == nil {
+		// A handshake may block. Release the location callback before dialing.
+		go func() {
+			transport, release, result, pending := r.attemptOnCandidate(candidate, done)
+			if !pending {
+				done(transport, release, result)
+			}
+		}()
+		return nil, nil, TransportSendResult{}, true
+	}
+	return r.attemptOnCandidate(candidate, done)
+}
+
+func (r *statelessRequest) attemptOnCandidate(candidate LocationCandidate, done func(*Transport, func(), TransportSendResult)) (*Transport, func(), TransportSendResult, bool) {
 	if cause := r.op.cancellationCause(); cause != nil {
 		return nil, nil, TransportSendResult{Err: cause}, false
 	}
 	if candidate.Address.Addr().Unmap().IsMulticast() {
 		return nil, nil, TransportSendResult{Err: ErrUnsuitableTransport}, false
 	}
-	transport, release, err := r.op.acquire(candidate, r.target.ReferenceHost, r.policy)
+	if !compatibleWebSocketCandidate(r.target, candidate) {
+		return nil, nil, TransportSendResult{Err: ErrUnsuitableTransport}, false
+	}
+	transport, release, err := r.op.acquire(candidate, r.target, r.policy)
 	if err != nil {
 		return nil, nil, TransportSendResult{Err: err}, false
 	}
@@ -143,7 +164,7 @@ func (r *statelessRequest) completeAttempt(t *Transport, release func(), candida
 	if release != nil {
 		defer release()
 	}
-	canContinue := more && result.Err != nil && !r.op.bodyWritten.Load() && r.canContinue()
+	canContinue := more && !r.op.pinnedWebSocket.Address.IsValid() && result.Err != nil && !r.op.bodyWritten.Load() && r.canContinue()
 	proceed := r.op.notify(r.complete, t, candidate, result, canContinue)
 	return canContinue && proceed && r.canContinue()
 }

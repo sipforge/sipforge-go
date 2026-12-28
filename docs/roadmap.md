@@ -1,6 +1,6 @@
 # SipForge implementation roadmap
 
-**Approved by the maintainer.** Rows without an implementation status are planned. The plan applies Go 1.25, one public `sip.Message` type, automatic progress and the approved Go requirements. Resolve the [remaining design choices](architecture.md#decisions-for-review) in their owning changes. Track progress in the [coverage matrix](coverage.md).
+**Approved by the maintainer.** Rows without an implementation status are planned. The plan applies the [Go baseline](architecture.md#go-compatibility), one public `sip.Message` type, automatic progress and the approved Go requirements. Resolve the [remaining design choices](architecture.md#decisions-for-review) in their owning changes. Track progress in the [coverage matrix](coverage.md).
 
 ## How to read the plan
 
@@ -28,8 +28,8 @@ The installed CLI is OpenSpec 1.14.1 with the packaged `spec-driven` schema. The
 ## Go compatibility checks
 
 - **Change 01.** Initialize the module with `go 1.25.0` and no `toolchain` directive, following the [architecture decision](architecture.md#go-compatibility). Build and test on Go 1.25 before recording compatibility.
-- **Every Go change.** The [CI workflow](../.github/workflows/ci.yml) selects the latest patch of Go 1.25, 1.26 and 1.27 for the root and both logging adapter modules. It sets [`GOTOOLCHAIN=local`](https://go.dev/doc/toolchain#select), records `go version` and runs build, vet, ordinary tests and race tests. A separate job runs the shared Golangci-Lint profile in each module with the toolchain version from the root `go.mod`.
-- **Dependency changes.** Check direct and transitive Go requirements, including test dependencies, against 1.25.0. Review any change to the module directives before accepting it. For the nested logging adapters in 78, review each module separately and prove with an external `GOWORK=off` client that zero logging configuration adds no Zap, Zerolog or OpenTelemetry requirement to the root graph.
+- **Every Go change.** The [CI workflow](../.github/workflows/ci.yml) selects the latest patch of Go 1.26 and 1.27 for the root and both logging adapter modules. It sets [`GOTOOLCHAIN=local`](https://go.dev/doc/toolchain#select), records `go version` and runs build, vet, ordinary tests and race tests. A separate job runs the shared Golangci-Lint profile in each module with the toolchain version from the root `go.mod`.
+- **Dependency changes.** Check direct and transitive Go requirements, including test dependencies, against 1.26.0. Review any change to the module directives before accepting it. For the nested logging adapters in 78, review each module separately and prove with an external `GOWORK=off` client that zero logging configuration adds no Zap, Zerolog or OpenTelemetry requirement to the root graph.
 - **Benchmarks.** Use the current stable release and record the exact version. Compare results on the same toolchain to isolate the effect of code changes.
 
 ## Early performance checks
@@ -289,3 +289,9 @@ See [Go-only coverage](coverage.md#go-only-cross-cutting-requirements) for statu
 [rename-go-module](../openspec/changes/archive/2026-12-28-rename-go-module/) migrated the root and optional logging adapter module paths to
 `github.com/sipforge/sipforge-go`. The change is archived after maintainer
 approval. The SIP handoff mapping is unchanged.
+
+## SIP WebSocket
+
+| ID | Change | Needs | Scope and acceptance | Status |
+| --- | --- | --- | --- | --- |
+| 104 | [add-sip-websocket-transport](../openspec/changes/add-sip-websocket-transport/) | 103 | [RFC 7118 client and server](coverage.md#sip-websocket-extension). Verify transport selection, message boundaries, authentication, directed replies and shutdown in both roles. | Review-ready |

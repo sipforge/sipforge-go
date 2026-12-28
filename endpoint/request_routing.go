@@ -73,12 +73,12 @@ func (out *SendContext) prepareRequestRoute(options RequestRouteOptions, unicast
 			}
 		}
 	}
-	selected, appliedStrict, err := preparation.Prepare(m, routing.RequestOptions{
+	selected, appliedStrict, err := preparation.PrepareWithTransport(m, routing.RequestOptions{
 		DisableAutomaticTLS: options.DisableAutomaticTLS,
 		EnableHiddenRoutes:  options.EnableHiddenRoutes,
 		UnicastOnly:         unicastOnly,
-	}, func(target RouteTarget, ttl bool) (RouteTarget, error) {
-		return selectRequestTransport(target, options.Transport, ttl)
+	}, func(target RouteTarget, ttl bool, requested TransportType) (RouteTarget, error) {
+		return selectRequestTransport(target, options.Transport, requested, ttl)
 	})
 	if err != nil {
 		return RouteTarget{}, err
@@ -112,7 +112,7 @@ func (out *SendContext) RestoreRequestRoute() (bool, error) {
 	return restored, err
 }
 
-func selectRequestTransport(hop RouteTarget, transport *Transport, ttl bool) (RouteTarget, error) {
+func selectRequestTransport(hop RouteTarget, transport *Transport, requested TransportType, ttl bool) (RouteTarget, error) {
 	if transport == nil {
 		return hop, nil
 	}
@@ -137,9 +137,13 @@ func selectRequestTransport(hop RouteTarget, transport *Transport, ttl bool) (Ro
 		if stream == nil || (stream.Phase() != StreamConnecting && stream.Phase() != StreamConnected) {
 			return RouteTarget{}, fmt.Errorf("%w: stream is unavailable", ErrUnsuitableTransport)
 		}
+	case TransportWS, TransportWS6, TransportWSS, TransportWSS6:
+		if !state.webSocketReadyLocked() {
+			return RouteTarget{}, fmt.Errorf("%w: %w", ErrUnsuitableTransport, ErrTransportUnavailable)
+		}
 	case TransportLoop, TransportLoopDatagram:
 	default:
 		return RouteTarget{}, fmt.Errorf("%w: invalid transport type", ErrUnsuitableTransport)
 	}
-	return routing.ValidateTransport(hop, info.Type, ttl)
+	return routing.ValidateSelectedTransport(hop, info.Type, requested, ttl)
 }

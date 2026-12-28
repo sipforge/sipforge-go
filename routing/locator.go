@@ -12,6 +12,7 @@ import (
 
 	"github.com/sipforge/sipforge-go/internal/logging"
 	"github.com/sipforge/sipforge-go/internal/network"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 var (
@@ -112,22 +113,24 @@ type locationCompletion struct {
 }
 
 type locationRequest struct {
-	locator          *Locator
-	trace            logging.TraceContext
-	diagnostics      *logging.Deferred
-	token            *locationCompletion
-	ctx              context.Context
-	cancel           context.CancelCauseFunc
-	release          context.CancelCauseFunc
-	stop             func() bool
-	complete         func([]Candidate, error)
-	secure           bool
-	limit            int
-	sequence         bool
-	logResult        bool
-	logCapacity      bool
-	configured       bool
-	fallbackCategory string
+	locator           *Locator
+	trace             logging.TraceContext
+	diagnostics       *logging.Deferred
+	token             *locationCompletion
+	ctx               context.Context
+	cancel            context.CancelCauseFunc
+	release           context.CancelCauseFunc
+	stop              func() bool
+	complete          func([]Candidate, error)
+	secure            bool
+	webSocketProtocol string
+	webSocketIPv6Only bool
+	limit             int
+	sequence          bool
+	logResult         bool
+	logCapacity       bool
+	configured        bool
+	fallbackCategory  string
 }
 
 // Mask extra caller methods such as AfterFunc. The standard child can inherit
@@ -189,6 +192,15 @@ func (l *Locator) Locate(ctx context.Context, target Target, complete func([]Can
 		locator: l, token: token, ctx: child, cancel: cancel, release: release,
 		complete: complete, secure: target.RequiresSecureTransport(), limit: l.cfg.CandidateLimit,
 		sequence: options.Sequence, logResult: options.LogResult, logCapacity: options.Captured == nil, diagnostics: options.Diagnostics,
+	}
+	if target.Transport.Type.IsWebSocket() {
+		info := target.Transport.Type.Info()
+		if request.secure {
+			request.webSocketProtocol = transport.WSS.Info().Protocol
+		} else {
+			request.webSocketProtocol = info.Protocol
+		}
+		request.webSocketIPv6Only = info.Family == transport.AddressFamilyIPv6
 	}
 	if options.Captured != nil {
 		request.trace = *options.Captured
@@ -337,9 +349,10 @@ func (r *locationRequest) copyProviderResult(candidates []Candidate, err error) 
 	}
 	for i, candidate := range prefix {
 		info := candidate.Transport.Info()
-		addr := candidate.Address.Addr()
+		addr := candidate.Address.Addr().Unmap()
 		if !IsConcreteAddress(addr) || candidate.Address.Port() == 0 ||
-			!info.Family.Matches(addr.Unmap()) || (r.secure && !info.Secure) {
+			!info.Family.Matches(addr) || (r.secure && !info.Secure) ||
+			(r.webSocketProtocol != "" && info.Protocol != r.webSocketProtocol) || (r.webSocketIPv6Only && !addr.Is6()) {
 			return nil, errors.Join(err, fmt.Errorf("%w: unusable provider candidate %d", ErrInvalidLocation, i))
 		}
 	}

@@ -53,6 +53,7 @@ type statelessOperation struct {
 	ctx                      context.Context
 	cancel                   context.CancelCauseFunc
 	selected                 *Transport
+	pinnedWebSocket          LocationCandidate
 	out                      *SendContext
 	rawBytes                 int
 	delivery                 signaling.Delivery
@@ -190,9 +191,54 @@ func (op *statelessOperation) locate(target RouteTarget, complete func([]Locatio
 		complete(nil, cause)
 		return
 	}
+	if op.pinnedWebSocket.Address.IsValid() {
+		settle([]LocationCandidate{op.pinnedWebSocket}, nil)
+		return
+	}
 	if err := op.endpoint.locate(op.ctx, target, settle, false, &op.trace, !op.routeDiagnosticsDeferred, op.locationDiagnostics); err != nil {
 		settle(nil, err)
 	}
+}
+
+// webSocketSelection snapshots a caller's explicit connection before
+// preparing a message or transferring its reference.
+func (e *Endpoint) webSocketSelection(t *Transport, policy *TLSClientPolicy) (LocationCandidate, error) {
+	if !t.Info().Type.IsWebSocket() {
+		return LocationCandidate{}, nil
+	}
+	state := t.state
+	if state.endpoint != e {
+		return LocationCandidate{}, ErrUnsuitableTransport
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if err := t.checkTransportLocked(); err != nil {
+		return LocationCandidate{}, err
+	}
+	if !state.webSocketReadyLocked() {
+		return LocationCandidate{}, ErrTransportUnavailable
+	}
+	if !state.stream.matchesWebSocketPolicy(policy) {
+		return LocationCandidate{}, ErrUnsuitableTransport
+	}
+	return LocationCandidate{Address: state.stream.Peer(), Transport: state.info.Type}, nil
+}
+
+// CheckWebSocketSelection verifies that this endpoint owns the live selected
+// WebSocket and returns its observed peer. If policy is supplied, the
+// selection must be an outgoing WSS connection established with that policy.
+// The check does not acquire a reference or prevent a later disconnect.
+func (e *Endpoint) CheckWebSocketSelection(selected *Transport, policy *TLSClientPolicy) (netip.AddrPort, error) {
+	const op = "check SIP WebSocket selection"
+	if !selected.Info().Type.IsWebSocket() {
+		return netip.AddrPort{}, endpointError(op, "", ErrUnsuitableTransport)
+	}
+	candidate, err := e.webSocketSelection(selected, policy)
+	return candidate.Address, endpointError(op, "", err)
+}
+
+func (state *transportState) webSocketReadyLocked() bool {
+	return state.stream != nil && state.stream.Phase() == StreamConnected && state.stream.backend != nil
 }
 
 // holdStatelessTransport keeps the physical UDP binding when the caller
@@ -221,7 +267,7 @@ func (e *Endpoint) holdStatelessTransportLocked(t *Transport) (*Transport, error
 	return held, nil
 }
 
-func (op *statelessOperation) acquire(candidate LocationCandidate, referenceHost string, policy *TLSClientPolicy) (*Transport, func(), error) {
+func (op *statelessOperation) acquire(candidate LocationCandidate, target RouteTarget, policy *TLSClientPolicy) (*Transport, func(), error) {
 	if cause := op.cancellationCause(); cause != nil {
 		return nil, nil, cause
 	}
@@ -232,7 +278,12 @@ func (op *statelessOperation) acquire(candidate LocationCandidate, referenceHost
 		if op.selected.Info().Type != candidate.Transport {
 			return nil, nil, ErrUnsuitableTransport
 		}
-		if candidate.Transport.Info().Secure {
+		if candidate.Transport.IsWebSocket() {
+			_, err = e.webSocketSelection(op.selected, policy)
+			if err == nil {
+				t, err = e.holdStatelessTransport(op.selected)
+			}
+		} else if candidate.Transport.Info().Secure {
 			t, err = e.acquireTLS(candidate.Address, TLSAcquireOptions{Selected: op.selected, Policy: policy}, !op.routeDiagnosticsDeferred)
 			err = endpointError("acquire TLS transport", "", err)
 		} else {
@@ -247,6 +298,7 @@ func (op *statelessOperation) acquire(candidate LocationCandidate, referenceHost
 			err = endpointError("acquire TCP transport", "", err)
 		case TransportTLS, TransportTLS6:
 			if policy == nil {
+				referenceHost := target.ReferenceHost
 				if referenceHost == "" {
 					referenceHost = candidate.Address.Addr().Unmap().WithZone("").String()
 				}
@@ -257,6 +309,8 @@ func (op *statelessOperation) acquire(candidate LocationCandidate, referenceHost
 			}
 			t, err = e.acquireTLS(candidate.Address, TLSAcquireOptions{Policy: policy}, !op.routeDiagnosticsDeferred)
 			err = endpointError("acquire TLS transport", "", err)
+		case TransportWS, TransportWS6, TransportWSS, TransportWSS6:
+			t, err = e.AcquireWebSocketCandidate(op.ctx, target, candidate, policy)
 		default:
 			err = ErrUnsuitableTransport
 		}
@@ -289,6 +343,13 @@ func (op *statelessOperation) acquire(candidate LocationCandidate, referenceHost
 	return t, t.Release, nil
 }
 
+func compatibleWebSocketCandidate(target RouteTarget, candidate LocationCandidate) bool {
+	if !target.Transport.Type.IsWebSocket() && !candidate.Transport.IsWebSocket() {
+		return true
+	}
+	return target.Transport.Protocol == "" || target.Transport.Protocol == candidate.Transport.Info().Protocol
+}
+
 func (op *statelessOperation) attempt(t *Transport, peer netip.AddrPort, maxUDPBytes int, done func(TransportSendResult)) (TransportSendResult, bool, error) {
 	return op.attemptEncoded(t, peer, transportEncodeOptions{maxWire: maxUDPBytes}, done)
 }
@@ -309,13 +370,17 @@ func (op *statelessOperation) attemptEncoded(t *Transport, peer netip.AddrPort, 
 	if t.rejectsSecureRoute(out.Message()) {
 		return TransportSendResult{}, false, ErrUnsuitableTransport
 	}
+	if err := t.validateWebSocketResponse(out); err != nil {
+		return TransportSendResult{}, false, err
+	}
 	op.logSendAttempt(t.state.info.Protocol)
 	options.bodyWritten = &op.bodyWritten
 	switch t.Info().Type {
 	case TransportUDP, TransportUDP6:
 		result, err := t.sendEncodedUDP(op.ctx, out, peer, options)
 		return result, false, err
-	case TransportTCP, TransportTCP6, TransportTLS, TransportTLS6:
+	case TransportTCP, TransportTCP6, TransportTLS, TransportTLS6,
+		TransportWS, TransportWS6, TransportWSS, TransportWSS6:
 		return t.sendEncodedStream(op.ctx, out, peer, nil, done, options)
 	default:
 		return TransportSendResult{}, false, fmt.Errorf("%w: unsupported stateless transport", ErrUnsuitableTransport)

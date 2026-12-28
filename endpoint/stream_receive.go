@@ -16,7 +16,10 @@ import (
 type incompleteStreamFrameError = transport.IncompleteFrameError
 
 func (state *transportState) readSIPStream() error {
-	return state.readFramedStream(state.stream.backend.ReadStream)
+	reader := state.stream.backend.(interface {
+		ReadStream(context.Context, []byte) socket.IOResult
+	})
+	return state.readFramedStream(reader.ReadStream)
 }
 
 func (state *transportState) readFramedStream(read func(context.Context, []byte) socket.IOResult) error {

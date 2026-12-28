@@ -53,7 +53,32 @@ func (e *Endpoint) NewResponse(in *ReceiveContext, code int, reason string) (*Se
 			return nil, endpointError(op, "", err)
 		}
 	}
-	return newSendContext(e, message), nil
+	out := newSendContext(e, message)
+	out.shared.webSocketResponse = captureWebSocketResponseFlow(in.transport)
+	return out, nil
+}
+
+// webSocketResponseFlow identifies a receiving connection without retaining it.
+type webSocketResponseFlow struct {
+	endpoint *Endpoint
+	order    uint64
+}
+
+func captureWebSocketResponseFlow(t *Transport) webSocketResponseFlow {
+	if t == nil || t.state == nil || !t.state.info.Type.IsWebSocket() {
+		return webSocketResponseFlow{}
+	}
+	return webSocketResponseFlow{endpoint: t.state.endpoint, order: t.state.order}
+}
+
+func (t *Transport) validateWebSocketResponse(out *SendContext) error {
+	if !out.live() || out.Message().StatusCode() == 0 {
+		return nil
+	}
+	if out.shared.webSocketResponse != captureWebSocketResponseFlow(t) {
+		return ErrUnsuitableTransport
+	}
+	return nil
 }
 
 // responseFields borrows the received request during synchronous preparation.

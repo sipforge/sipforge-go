@@ -437,6 +437,9 @@ func (state *transportState) finishTLSRead(cause error, orderly bool) {
 // true for a published stream after disconnection. Use StreamInfo for current
 // connection lifetime. The second result is false for a non-TLS transport.
 func (t *Transport) TLSInfo() (TLSInfo, bool) {
+	if t != nil && t.state != nil && t.state.info.Secure && t.state.stream != nil && t.state.stream.ws != nil {
+		return t.state.webSocketTLSInfo(), true
+	}
 	if t == nil || t.state == nil || t.state.stream == nil || t.state.stream.tls == nil {
 		return TLSInfo{}, false
 	}

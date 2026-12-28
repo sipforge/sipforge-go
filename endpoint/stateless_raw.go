@@ -3,6 +3,7 @@ package endpoint
 import (
 	"bytes"
 	"context"
+	"errors"
 	"net/netip"
 	"sync"
 
@@ -14,7 +15,8 @@ import (
 // RawSendOptions selects a transport or transport type and an optional TLS
 // client policy. An explicit peer defaults to UDP in the peer's family when
 // both transport selections are zero. Keep a supplied handle live through
-// admission.
+// admission. A raw WebSocket response must select the original receiving
+// transport. The caller is responsible for preserving that association.
 type RawSendOptions struct {
 	Transport       *Transport
 	Type            TransportType
@@ -32,6 +34,11 @@ func (e *Endpoint) SendRaw(ctx context.Context, data []byte, peer netip.AddrPort
 		e.logDiagnosticError(ctx, LogDebug, "routing", "prepare", "SIP raw route rejected", err)
 		return TransportSendResult{}, false, endpointError(action, "", err)
 	}
+	if candidate.Transport.IsWebSocket() {
+		if err := e.validateRawWebSocket(data, options.Transport, candidate.Transport); err != nil {
+			return TransportSendResult{}, false, endpointError(action, "", err)
+		}
+	}
 	op, err := e.beginStateless(ctx, options.Transport, len(data))
 	if err != nil {
 		return TransportSendResult{}, false, endpointError(action, "", err)
@@ -42,7 +49,14 @@ func (e *Endpoint) SendRaw(ctx context.Context, data []byte, peer netip.AddrPort
 			op.release()
 		}
 	}()
-	result, pending, err := op.tryStatelessRaw(bytes.Clone(data), candidate, candidate.Name, options.TLSClientPolicy, complete)
+	wire := bytes.Clone(data)
+	target := RouteTarget{Host: candidate.Name, ReferenceHost: candidate.Name, Port: candidate.Address.Port(), Transport: candidate.Transport.Info()}
+	if candidate.Transport.IsWebSocket() && op.selected == nil {
+		accepted = true
+		go op.sendLocatedRaw(wire, target, []LocationCandidate{candidate}, options, complete)
+		return TransportSendResult{}, true, nil
+	}
+	result, pending, err := op.tryStatelessRaw(wire, candidate, target, options.TLSClientPolicy, complete)
 	if err != nil {
 		return TransportSendResult{}, false, endpointError(action, "", err)
 	}
@@ -64,8 +78,18 @@ func (e *Endpoint) SendRawURI(ctx context.Context, data []byte, uri *sip.URI, op
 		e.logDiagnosticError(ctx, LogDebug, "routing", "prepare", "SIP raw route rejected", err)
 		return TransportSendResult{}, false, endpointError(action, "", err)
 	}
+	if target.Transport.Type.IsWebSocket() {
+		if err := e.validateRawWebSocket(data, options.Transport, target.Transport.Type); err != nil {
+			return TransportSendResult{}, false, endpointError(action, "", err)
+		}
+	}
 	op, err := e.beginStateless(ctx, options.Transport, len(data))
 	if err != nil {
+		return TransportSendResult{}, false, endpointError(action, "", err)
+	}
+	op.pinnedWebSocket, err = e.webSocketSelection(op.selected, options.TLSClientPolicy)
+	if err != nil {
+		op.release()
 		return TransportSendResult{}, false, endpointError(action, "", err)
 	}
 	wire := bytes.Clone(data)
@@ -73,6 +97,14 @@ func (e *Endpoint) SendRawURI(ctx context.Context, data []byte, uri *sip.URI, op
 		if err != nil {
 			op.finishRaw(TransportSendResult{Err: err}, complete)
 			return
+		}
+		if op.selected == nil {
+			for _, candidate := range candidates {
+				if candidate.Transport.IsWebSocket() {
+					go op.sendLocatedRaw(wire, target, candidates, options, complete)
+					return
+				}
+			}
 		}
 		op.sendLocatedRaw(wire, target, candidates, options, complete)
 	})
@@ -117,9 +149,23 @@ func rawDestinationForURI(uri *sip.URI, options RawSendOptions) (RouteTarget, er
 	if _, ttl := sipURI.TTL(); ttl {
 		return RouteTarget{}, ErrUnsuitableTransport
 	}
-	target, err := routing.DestinationForURI(uri)
+	target, requested, err := routing.DestinationForURIWithTransport(uri)
 	if err != nil {
 		return RouteTarget{}, err
+	}
+	selected := options.Transport.Info().Type
+	if selected.IsWebSocket() || options.Type.IsWebSocket() {
+		kind := selected
+		if kind == TransportUnspecified {
+			kind = options.Type
+		}
+		if !kind.IsWebSocket() || (options.Type != TransportUnspecified && options.Type != kind) {
+			return RouteTarget{}, ErrUnsuitableTransport
+		}
+		return routing.ValidateSelectedTransport(target, kind, requested, false)
+	}
+	if target.Transport.Type.IsWebSocket() && (selected != TransportUnspecified || options.Type != TransportUnspecified) {
+		return RouteTarget{}, ErrUnsuitableTransport
 	}
 	if options.Type != TransportUnspecified {
 		if !responseNetworkTransport(options.Type) || (target.RequiresSecureTransport() && !options.Type.Info().Secure) {
@@ -132,13 +178,13 @@ func rawDestinationForURI(uri *sip.URI, options RawSendOptions) (RouteTarget, er
 		target.Transport = options.Type.Info()
 	}
 	if options.Transport != nil {
-		selected := options.Transport.Info()
-		if !responseNetworkTransport(selected.Type) || (target.RequiresSecureTransport() && !selected.Secure) ||
-			(options.Type != TransportUnspecified && options.Type != selected.Type) ||
-			(target.Transport.Type != TransportUnspecified && target.Transport.Protocol != selected.Protocol) {
+		info := selected.Info()
+		if !responseNetworkTransport(selected) || (target.RequiresSecureTransport() && !info.Secure) ||
+			(options.Type != TransportUnspecified && options.Type != selected) ||
+			(target.Transport.Type != TransportUnspecified && target.Transport.Protocol != info.Protocol) {
 			return RouteTarget{}, ErrUnsuitableTransport
 		}
-		target.Transport = selected
+		target.Transport = info
 	}
 	return target, nil
 }
@@ -157,7 +203,16 @@ func (op *statelessOperation) sendLocatedRaw(wire []byte, target RouteTarget, ca
 			(ipv6Only && !candidate.Address.Addr().Unmap().Is6())) {
 			continue
 		}
-		result, pending, err := op.tryStatelessRaw(wire, candidate, target.ReferenceHost, options.TLSClientPolicy, complete)
+		if !compatibleWebSocketCandidate(target, candidate) {
+			continue
+		}
+		if candidate.Transport.IsWebSocket() && !target.Transport.Type.IsWebSocket() {
+			if err := op.endpoint.validateRawWebSocket(wire, op.selected, candidate.Transport); err != nil {
+				op.finishRaw(TransportSendResult{Err: err}, complete)
+				return
+			}
+		}
+		result, pending, err := op.tryStatelessRaw(wire, candidate, target, options.TLSClientPolicy, complete)
 		if err != nil {
 			if firstError == nil {
 				firstError = err
@@ -175,18 +230,47 @@ func (op *statelessOperation) sendLocatedRaw(wire []byte, target RouteTarget, ca
 	op.finishRaw(TransportSendResult{Err: firstError}, complete)
 }
 
-func (op *statelessOperation) tryStatelessRaw(wire []byte, candidate LocationCandidate, referenceHost string, policy *TLSClientPolicy, complete func(TransportSendResult)) (TransportSendResult, bool, error) {
-	transport, release, err := op.acquire(candidate, referenceHost, policy)
+func (e *Endpoint) validateRawWebSocket(wire []byte, selected *Transport, kind TransportType) error {
+	if e == nil || e.done == nil {
+		return ErrEndpointClosed
+	}
+	limits := e.webSocket.options.Stream.Framing
+	if selected != nil && selected.state != nil && selected.state.stream != nil {
+		limits = selected.state.stream.options.Framing
+	}
+	n, err := sip.DatagramMessageLength(wire, limits)
+	if err != nil {
+		return err
+	}
+	if n != len(wire) {
+		return errors.New("SIP WebSocket data exceeds declared message extent")
+	}
+	message, err := sip.Parse(wire)
+	if err != nil {
+		return err
+	}
+	if message.StatusCode() != 0 && selected == nil {
+		return ErrUnsuitableTransport
+	}
+	if message.RequiresSecureRoute() && !kind.Info().Secure {
+		return ErrUnsuitableTransport
+	}
+	return nil
+}
+
+func (op *statelessOperation) tryStatelessRaw(wire []byte, candidate LocationCandidate, target RouteTarget, policy *TLSClientPolicy, complete func(TransportSendResult)) (TransportSendResult, bool, error) {
+	transport, release, err := op.acquire(candidate, target, policy)
 	if err != nil {
 		return TransportSendResult{}, false, err
 	}
 	op.logSendAttempt(transport.state.info.Protocol)
-	release = sync.OnceFunc(release)
-	defer release()
 	if transport.Info().Datagram {
+		defer release()
 		result, err := transport.writeStatelessRawUDP(op.ctx, wire, candidate.Address)
 		return result, false, err
 	}
+	release = sync.OnceFunc(release)
+	defer release()
 	send := &streamSend{caller: op.ctx, wire: wire, afterRelease: func(result TransportSendResult) {
 		release()
 		op.finishRaw(result, complete)
