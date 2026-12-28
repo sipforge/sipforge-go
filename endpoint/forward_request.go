@@ -4,10 +4,10 @@ import (
 	"cmp"
 	"crypto/rand"
 
-	"github.com/sipforge/sipforge/forwarding"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/forwarding"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 // ErrForwardHopLimit indicates an incoming Max-Forwards value of zero.

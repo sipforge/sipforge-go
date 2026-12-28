@@ -3,8 +3,8 @@ package endpoint
 import (
 	"errors"
 
-	"github.com/sipforge/sipforge/dns"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/dns"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // Config configures a single endpoint. An empty Name uses the local hostname.

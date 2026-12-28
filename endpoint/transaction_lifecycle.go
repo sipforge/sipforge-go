@@ -3,11 +3,11 @@ package endpoint
 import (
 	"time"
 
-	"github.com/sipforge/sipforge/dialog"
-	"github.com/sipforge/sipforge/internal/lifetime"
-	"github.com/sipforge/sipforge/internal/scheduler"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/dialog"
+	"github.com/sipforge/sipforge-go/internal/lifetime"
+	"github.com/sipforge/sipforge-go/internal/scheduler"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 // FeedRequest delivers a matching request to this server transaction. Its

@@ -7,7 +7,7 @@ import (
 	"net"
 	"net/netip"
 
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 // ErrInvalidLocation identifies invalid SIP location input or unusable results.

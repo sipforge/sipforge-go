@@ -12,7 +12,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/sipforge/sipforge/internal/socket"
+	"github.com/sipforge/sipforge-go/internal/socket"
 )
 
 // gatedSecureWriter holds a write until the test releases it or cancels an

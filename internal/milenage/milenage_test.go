@@ -4,7 +4,7 @@ import (
 	"encoding/hex"
 	"testing"
 
-	"github.com/sipforge/sipforge/internal/milenage"
+	"github.com/sipforge/sipforge-go/internal/milenage"
 )
 
 type conformanceVector struct {

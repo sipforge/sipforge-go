@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/sipforge/sipforge"
+	"github.com/sipforge/sipforge-go"
 )
 
 type clientCancellationPhase uint8

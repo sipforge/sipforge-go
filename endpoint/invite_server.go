@@ -4,9 +4,9 @@ import (
 	"context"
 	"time"
 
-	"github.com/sipforge/sipforge/signaling"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/signaling"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 // InviteServerOptions configures an INVITE server transaction.

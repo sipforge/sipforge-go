@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 func TestSendQueueSharesInlineAndDeferredWriteLane(t *testing.T) {

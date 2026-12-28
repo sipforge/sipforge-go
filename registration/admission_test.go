@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/registration"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/registration"
 )
 
 func TestPreparedRegisterRetainsItsClientAfterReleasingOriginalHandle(t *testing.T) {

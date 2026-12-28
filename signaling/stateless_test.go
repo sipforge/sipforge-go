@@ -6,9 +6,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/sipforge/sipforge/routing"
-	"github.com/sipforge/sipforge/signaling"
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/routing"
+	"github.com/sipforge/sipforge-go/signaling"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 func TestSendCandidatesPromotesUDPWithinFamily(t *testing.T) {

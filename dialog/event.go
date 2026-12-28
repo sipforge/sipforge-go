@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/sipforge/sipforge/internal/requestfields"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/internal/requestfields"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 // HasGRUU reports whether the SIP or SIPS URI has a GRUU parameter.

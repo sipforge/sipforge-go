@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // ErrTarget classifies a missing, ambiguous or invalid Request-URI.

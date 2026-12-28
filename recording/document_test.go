@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sipforge/sipforge/xmltree"
+	"github.com/sipforge/sipforge-go/xmltree"
 )
 
 const recordingTestDeclaration = `<?xml version='1.0' encoding='utf-8'?>`

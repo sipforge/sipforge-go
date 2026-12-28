@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 func TestClassifyInviteReplyBoundariesAndRetention(t *testing.T) {

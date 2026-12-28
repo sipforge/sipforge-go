@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge/internal/socket"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/internal/socket"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 var tcpEndpointTestBind = netip.MustParseAddrPort("127.0.0.1:0")

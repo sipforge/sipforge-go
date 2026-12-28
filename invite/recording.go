@@ -4,8 +4,8 @@ import (
 	"fmt"
 
 	"github.com/pion/sdp/v3"
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/internal/siprec"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/internal/siprec"
 )
 
 func captureRecordingInvite(role RecordingRole, message sipforge.MessageView, offer *sdp.SessionDescription) (siprec.MetadataSnapshot, error) {

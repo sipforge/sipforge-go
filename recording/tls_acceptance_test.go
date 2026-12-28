@@ -17,8 +17,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/recording"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/recording"
 )
 
 type recTraceKey struct{}

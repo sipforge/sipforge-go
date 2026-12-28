@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func requireDigestField(t *testing.T, h sip.Header, want sip.HeaderType) sip.DigestField {

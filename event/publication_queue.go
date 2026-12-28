@@ -5,7 +5,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/sipforge/sipforge"
+	"github.com/sipforge/sipforge-go"
 )
 
 // SendPublish submits an operation. A nil error transfers the draft's

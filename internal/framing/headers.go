@@ -4,7 +4,7 @@ package framing
 import (
 	"bytes"
 
-	"github.com/sipforge/sipforge/internal/text"
+	"github.com/sipforge/sipforge-go/internal/text"
 )
 
 // Kind identifies framing failures shared with the public SIP codec.

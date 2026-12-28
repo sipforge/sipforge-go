@@ -1,13 +1,13 @@
 package sipforge
 
 import (
-	"github.com/sipforge/sipforge/auth"
-	"github.com/sipforge/sipforge/dialog"
-	"github.com/sipforge/sipforge/endpoint"
-	"github.com/sipforge/sipforge/forwarding"
-	"github.com/sipforge/sipforge/routing"
-	"github.com/sipforge/sipforge/signaling"
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/auth"
+	"github.com/sipforge/sipforge-go/dialog"
+	"github.com/sipforge/sipforge-go/endpoint"
+	"github.com/sipforge/sipforge-go/forwarding"
+	"github.com/sipforge/sipforge-go/routing"
+	"github.com/sipforge/sipforge-go/signaling"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 type DigestAlgorithm = auth.DigestAlgorithm

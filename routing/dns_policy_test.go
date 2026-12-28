@@ -7,9 +7,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/sipforge/sipforge/dns"
-	"github.com/sipforge/sipforge/routing"
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/dns"
+	"github.com/sipforge/sipforge-go/routing"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 func TestDNSLocationPolicyStagesInlineAddressFamily(t *testing.T) {

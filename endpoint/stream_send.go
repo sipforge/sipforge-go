@@ -7,9 +7,9 @@ import (
 	"net/netip"
 	"sync/atomic"
 
-	"github.com/sipforge/sipforge/internal/lifetime"
-	"github.com/sipforge/sipforge/internal/socket"
-	"github.com/sipforge/sipforge/signaling"
+	"github.com/sipforge/sipforge-go/internal/lifetime"
+	"github.com/sipforge/sipforge-go/internal/socket"
+	"github.com/sipforge/sipforge-go/signaling"
 )
 
 type streamSend struct {

@@ -3,8 +3,8 @@ package registration_test
 import (
 	"fmt"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/registration"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/registration"
 )
 
 func ExampleNewClient() {

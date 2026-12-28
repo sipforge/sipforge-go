@@ -6,9 +6,9 @@ import (
 	"testing"
 
 	"github.com/pion/sdp/v3"
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/invite"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/invite"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 const recordingAnswerOffer = "v=0\r\no=recorder 11 1 IN IP4 192.0.2.45\r\ns=Recording\r\n" +

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/sipforge/sipforge/internal/logging"
+	"github.com/sipforge/sipforge-go/internal/logging"
 )
 
 // ServiceQuery is the identity of a pending service resolution. It may be used

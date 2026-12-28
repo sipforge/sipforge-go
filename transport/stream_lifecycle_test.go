@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 func TestStreamLifecyclePublishesReadinessAfterConnectionAnnouncement(t *testing.T) {

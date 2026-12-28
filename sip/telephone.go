@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/sipforge/sipforge/internal/text"
+	"github.com/sipforge/sipforge-go/internal/text"
 )
 
 type telephoneURI struct {

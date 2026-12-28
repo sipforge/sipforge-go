@@ -8,15 +8,15 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/sipforge/sipforge/internal/frame"
-	"github.com/sipforge/sipforge/internal/lifetime"
-	"github.com/sipforge/sipforge/internal/logging"
-	"github.com/sipforge/sipforge/internal/scheduler"
-	"github.com/sipforge/sipforge/internal/socket"
-	"github.com/sipforge/sipforge/routing"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/internal/frame"
+	"github.com/sipforge/sipforge-go/internal/lifetime"
+	"github.com/sipforge/sipforge-go/internal/logging"
+	"github.com/sipforge/sipforge-go/internal/scheduler"
+	"github.com/sipforge/sipforge-go/internal/socket"
+	"github.com/sipforge/sipforge-go/routing"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 // Endpoint owns a SIP endpoint's services and local protocol configuration.

@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/pion/sdp/v3"
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/internal/siprec"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/internal/siprec"
 )
 
 // State describes signaling progress for an INVITE session.

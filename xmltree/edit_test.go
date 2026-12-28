@@ -6,7 +6,7 @@ import (
 	"io"
 	"testing"
 
-	"github.com/sipforge/sipforge/xmltree"
+	"github.com/sipforge/sipforge-go/xmltree"
 )
 
 func TestOrderedTreeAttachmentEditing(t *testing.T) {

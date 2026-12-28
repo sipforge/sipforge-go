@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 const forwardFixtureIdentity = "From: Caller <sip:caller@example.test>;tag=caller\r\n" +

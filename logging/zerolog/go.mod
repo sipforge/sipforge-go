@@ -1,10 +1,10 @@
-module github.com/sipforge/sipforge/logging/zerolog
+module github.com/sipforge/sipforge-go/logging/zerolog
 
 go 1.25.0
 
 require (
 	github.com/rs/zerolog v1.34.0
-	github.com/sipforge/sipforge v0.0.0
+	github.com/sipforge/sipforge-go v0.0.0
 	go.opentelemetry.io/otel/trace v1.15.0
 )
 
@@ -15,4 +15,4 @@ require (
 	golang.org/x/sys v0.12.0 // indirect
 )
 
-replace github.com/sipforge/sipforge => ../..
+replace github.com/sipforge/sipforge-go => ../..

@@ -6,10 +6,10 @@ import (
 	"math"
 	"strings"
 
-	"github.com/sipforge/sipforge/internal/requestfields"
-	"github.com/sipforge/sipforge/routing"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/internal/requestfields"
+	"github.com/sipforge/sipforge-go/routing"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 // RedirectInviteRouting holds the expected draft and wire routing fields of

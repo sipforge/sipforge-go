@@ -6,8 +6,8 @@ import (
 	"net/netip"
 	"time"
 
-	"github.com/sipforge/sipforge/internal/socket"
-	"github.com/sipforge/sipforge/internal/transportpolicy"
+	"github.com/sipforge/sipforge-go/internal/socket"
+	"github.com/sipforge/sipforge-go/internal/transportpolicy"
 )
 
 // TLS owns a serial authenticated accept loop. Established streams have

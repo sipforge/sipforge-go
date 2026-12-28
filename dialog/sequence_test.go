@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/sipforge/sipforge/dialog"
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/dialog"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 func TestSequencesAdvanceLocalOnlyOnCommit(t *testing.T) {

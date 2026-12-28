@@ -9,10 +9,10 @@ import (
 	"hash"
 	"sync/atomic"
 
-	"github.com/sipforge/sipforge/auth"
-	"github.com/sipforge/sipforge/internal/text"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/auth"
+	"github.com/sipforge/sipforge-go/internal/text"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 // ErrDigestContinuationUnavailable indicates that a continuation is absent,

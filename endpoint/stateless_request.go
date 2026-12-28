@@ -4,9 +4,9 @@ import (
 	"bytes"
 	"context"
 
-	"github.com/sipforge/sipforge/forwarding"
-	"github.com/sipforge/sipforge/signaling"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/forwarding"
+	"github.com/sipforge/sipforge-go/signaling"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 const statelessRequestUDPLimit = signaling.DatagramLimit

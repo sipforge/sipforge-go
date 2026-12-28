@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func statelessRequestFixture(t *testing.T, e *Endpoint, requestURI string, body []byte) *SendContext {

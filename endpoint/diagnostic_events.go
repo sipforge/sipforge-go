@@ -6,10 +6,10 @@ import (
 	"io"
 	"net"
 
-	"github.com/sipforge/sipforge/dns"
-	"github.com/sipforge/sipforge/internal/logging"
-	"github.com/sipforge/sipforge/internal/socket"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/dns"
+	"github.com/sipforge/sipforge-go/internal/logging"
+	"github.com/sipforge/sipforge-go/internal/socket"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 type locationCapacityError struct {

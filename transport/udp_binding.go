@@ -4,7 +4,7 @@ import (
 	"errors"
 	"net"
 
-	"github.com/sipforge/sipforge/internal/socket"
+	"github.com/sipforge/sipforge-go/internal/socket"
 )
 
 // UDPPhase describes a UDP socket transition. A zero phase is active.

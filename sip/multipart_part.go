@@ -4,7 +4,7 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/sipforge/sipforge/internal/text"
+	"github.com/sipforge/sipforge-go/internal/text"
 )
 
 // NewMultipartPart constructs an empty part that can be prepared for attachment.

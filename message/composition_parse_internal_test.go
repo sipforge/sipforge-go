@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/sipforge/sipforge/xmltree"
+	"github.com/sipforge/sipforge-go/xmltree"
 )
 
 func TestCompositionParseUnicodeNamesAndMixedExtensionContent(t *testing.T) {

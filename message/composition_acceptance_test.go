@@ -11,9 +11,9 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/sipforge/sipforge/message"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/xmltree"
+	"github.com/sipforge/sipforge-go/message"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/xmltree"
 )
 
 const compositionNamespace = "urn:ietf:params:xml:ns:im-iscomposing"

@@ -6,10 +6,10 @@ import (
 	"net/netip"
 	"time"
 
-	"github.com/sipforge/sipforge/internal/logging"
-	"github.com/sipforge/sipforge/internal/socket"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/internal/logging"
+	"github.com/sipforge/sipforge-go/internal/socket"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 // PublishedAddress is the SIP transport host and numeric port advertised to peers.

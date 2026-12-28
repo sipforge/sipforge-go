@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 const frameTestStart = "OPTIONS sip:alice@example.net SIP/2.0\r\n"

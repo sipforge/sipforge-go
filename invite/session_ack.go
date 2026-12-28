@@ -8,7 +8,7 @@ import (
 	"sync"
 
 	"github.com/pion/sdp/v3"
-	"github.com/sipforge/sipforge"
+	"github.com/sipforge/sipforge-go"
 )
 
 // PrepareACK acquires a reference to the successful dialog ACK. For a late

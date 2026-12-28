@@ -3,7 +3,7 @@ package dialog
 import (
 	"bytes"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // RefreshSet tracks pending dialog target refreshes and the local Contact

@@ -4,8 +4,8 @@ import (
 	"cmp"
 	"net/netip"
 
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 // ResponseRoute contains an independent host target and an optional observed

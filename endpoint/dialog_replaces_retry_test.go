@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func TestReplacesEligibilitySurvivesDialogInviteRetry(t *testing.T) {

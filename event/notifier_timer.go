@@ -3,7 +3,7 @@ package event
 import (
 	"time"
 
-	"github.com/sipforge/sipforge"
+	"github.com/sipforge/sipforge-go"
 )
 
 // SetTimeout replaces the notifier's recovery timeout. A zero delay cancels

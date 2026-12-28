@@ -5,7 +5,7 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/sipforge/sipforge/internal/text"
+	"github.com/sipforge/sipforge-go/internal/text"
 )
 
 // RequestRouteRewrite identifies one strict-route edit on its original

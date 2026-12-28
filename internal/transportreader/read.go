@@ -8,9 +8,9 @@ import (
 	"io"
 	"time"
 
-	"github.com/sipforge/sipforge/internal/socket"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/internal/socket"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 const initialStreamReadBytes = 4 << 10

@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"github.com/pion/sdp/v3"
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/invite"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/invite"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 const recordingReinviteXML = `<?xml version="1.0" encoding="UTF-8"?><recording xmlns="urn:ietf:params:xml:ns:recording:1"/>`

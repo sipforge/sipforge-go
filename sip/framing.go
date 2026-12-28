@@ -3,7 +3,7 @@ package sip
 import (
 	"bytes"
 
-	"github.com/sipforge/sipforge/internal/framing"
+	"github.com/sipforge/sipforge-go/internal/framing"
 )
 
 // FramingMode selects how to interpret the supplied extent.

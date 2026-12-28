@@ -1,6 +1,6 @@
 package endpoint
 
-import "github.com/sipforge/sipforge/transport"
+import "github.com/sipforge/sipforge-go/transport"
 
 // TransportType identifies a network family or a local SIP transport profile.
 type TransportType = transport.Type

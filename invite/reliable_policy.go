@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // ReliabilityPolicy controls 100rel negotiation for an INVITE session.

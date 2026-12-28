@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/event"
-	"github.com/sipforge/sipforge/mwi"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/event"
+	"github.com/sipforge/sipforge-go/mwi"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 type notifierTransactionResult struct {

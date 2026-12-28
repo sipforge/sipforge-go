@@ -6,9 +6,9 @@ import (
 	"net/netip"
 	"sync"
 
-	"github.com/sipforge/sipforge/routing"
-	"github.com/sipforge/sipforge/signaling"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/routing"
+	"github.com/sipforge/sipforge-go/signaling"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // RawSendOptions selects a transport or transport type and an optional TLS

@@ -5,11 +5,11 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/sipforge/sipforge/dialog"
-	"github.com/sipforge/sipforge/internal/logging"
-	"github.com/sipforge/sipforge/internal/text"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/dialog"
+	"github.com/sipforge/sipforge-go/internal/logging"
+	"github.com/sipforge/sipforge-go/internal/text"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 // ErrInvalidReplacementRequest identifies an invalid URI-derived replacement

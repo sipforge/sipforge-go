@@ -4,9 +4,9 @@ import (
 	"bytes"
 	"errors"
 
-	"github.com/sipforge/sipforge/routing"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/routing"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 // RequestEnvelope owns the request target, parties and ordered Route fields

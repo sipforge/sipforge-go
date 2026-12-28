@@ -9,8 +9,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/xmltree"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/xmltree"
 )
 
 // XPIDFMediaType is the media type of the legacy XML presence profile.

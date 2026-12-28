@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func TestMessageInDialogUsesExistingRouteWithoutContact(t *testing.T) {

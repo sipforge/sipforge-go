@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sipforge/sipforge/presence"
+	"github.com/sipforge/sipforge-go/presence"
 )
 
 const xpidfWireMediaType = "application/xpidf+xml"

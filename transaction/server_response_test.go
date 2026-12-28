@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 const responseIdentityVia = "SIP/2.0/UDP 192.0.2.1:5090;branch=z9hG4bK-transaction"

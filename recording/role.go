@@ -6,9 +6,9 @@ import (
 	"io"
 	"math"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/internal/siprec"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/internal/siprec"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // Role identifies a participant in a recording dialog.

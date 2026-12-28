@@ -1,6 +1,6 @@
 package event
 
-import "github.com/sipforge/sipforge"
+import "github.com/sipforge/sipforge-go"
 
 type usageModuleData map[sipforge.ModuleID]any
 

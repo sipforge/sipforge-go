@@ -10,8 +10,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/sipforge/sipforge/internal/logging"
-	"github.com/sipforge/sipforge/internal/network"
+	"github.com/sipforge/sipforge-go/internal/logging"
+	"github.com/sipforge/sipforge-go/internal/network"
 )
 
 var (

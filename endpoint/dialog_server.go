@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/sipforge/sipforge/dialog"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/dialog"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 // ServerDialogOptions configures the local Contact for an initial server

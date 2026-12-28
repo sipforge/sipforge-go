@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge/internal/scheduler"
-	"github.com/sipforge/sipforge/internal/socket"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/internal/scheduler"
+	"github.com/sipforge/sipforge-go/internal/socket"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 type dispatchWireMessage struct {

@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func configuredHeaderTestParser(t *testing.T, registrations []sip.HeaderParserRegistration, diagnostic func(*sip.ParseError)) *sip.Parser {

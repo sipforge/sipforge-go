@@ -3,9 +3,9 @@ package dialogevent_test
 import (
 	"testing"
 
-	"github.com/sipforge/sipforge/dialogevent"
-	"github.com/sipforge/sipforge/event"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/dialogevent"
+	"github.com/sipforge/sipforge-go/event"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func TestDialogSubscriberDocumentWrappersAreIndependent(t *testing.T) {

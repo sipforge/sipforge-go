@@ -4,10 +4,10 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/sipforge/sipforge/routing"
-	"github.com/sipforge/sipforge/signaling"
-	"github.com/sipforge/sipforge/transaction"
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/routing"
+	"github.com/sipforge/sipforge-go/signaling"
+	"github.com/sipforge/sipforge-go/transaction"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 func TestAlternateUDPPeersPreservesResolverOrderAndDeduplicates(t *testing.T) {

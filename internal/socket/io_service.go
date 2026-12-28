@@ -8,7 +8,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/sipforge/sipforge/internal/logging"
+	"github.com/sipforge/sipforge-go/internal/logging"
 )
 
 // IOLimits bounds registered sockets, admitted work and charged byte spans.

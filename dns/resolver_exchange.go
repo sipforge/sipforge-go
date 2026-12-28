@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sipforge/sipforge/internal/text"
+	"github.com/sipforge/sipforge-go/internal/text"
 )
 
 const exchangeWriteTimeout = time.Second

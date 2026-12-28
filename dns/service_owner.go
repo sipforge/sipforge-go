@@ -3,7 +3,7 @@ package dns
 import (
 	"errors"
 
-	"github.com/sipforge/sipforge/internal/logging"
+	"github.com/sipforge/sipforge-go/internal/logging"
 )
 
 const maxResolverServiceQueries = 64

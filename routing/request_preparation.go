@@ -3,7 +3,7 @@ package routing
 import (
 	"fmt"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // RequestPreparation applies SIP route edits and retains the original

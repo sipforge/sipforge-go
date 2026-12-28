@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/pion/sdp/v3"
-	"github.com/sipforge/sipforge/invite"
+	"github.com/sipforge/sipforge-go/invite"
 )
 
 const iceGenerationBase = "v=0\r\no=- 1 1 IN IP4 192.0.2.10\r\ns=ICE example\r\n" +

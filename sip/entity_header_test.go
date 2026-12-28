@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func expectEntityHeaderProfile(t *testing.T, h sip.Header, options sip.HeaderWriteOptions, want string) {

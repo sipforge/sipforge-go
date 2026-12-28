@@ -3,8 +3,8 @@ package signaling
 import (
 	"net/netip"
 
-	"github.com/sipforge/sipforge/routing"
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/routing"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 // AlternateUDPPeers returns the distinct datagram peers after first in

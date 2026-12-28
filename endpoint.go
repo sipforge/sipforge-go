@@ -1,6 +1,6 @@
 package sipforge
 
-import "github.com/sipforge/sipforge/endpoint"
+import "github.com/sipforge/sipforge-go/endpoint"
 
 // ErrEndpointClosed indicates that the endpoint has stopped admission.
 var ErrEndpointClosed = endpoint.ErrEndpointClosed

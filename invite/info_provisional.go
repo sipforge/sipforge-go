@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/sipforge/sipforge"
+	"github.com/sipforge/sipforge-go"
 )
 
 type infoProvisionalReplay struct {

@@ -10,8 +10,8 @@ import (
 
 	"github.com/pion/sdp/v3"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/invite"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/invite"
 )
 
 const sessionPCMAOffer = "v=0\r\no=caller 314159 1 IN IP4 192.0.2.10\r\ns=PCMA only\r\n" +

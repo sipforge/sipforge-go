@@ -10,7 +10,7 @@ import (
 	"strings"
 
 	"github.com/pion/sdp/v3"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 const (

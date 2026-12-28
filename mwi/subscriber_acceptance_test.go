@@ -10,12 +10,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/dialogevent"
-	"github.com/sipforge/sipforge/event"
-	"github.com/sipforge/sipforge/mwi"
-	"github.com/sipforge/sipforge/presence"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/dialogevent"
+	"github.com/sipforge/sipforge-go/event"
+	"github.com/sipforge/sipforge-go/mwi"
+	"github.com/sipforge/sipforge-go/presence"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func eventService(t *testing.T, p *mwiPeer, options event.ServiceOptions) *event.Service {

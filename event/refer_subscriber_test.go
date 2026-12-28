@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/event"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/event"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 func nativeReferSubscriber(t *testing.T, f *liveSubscriberFixture, dialog *sipforge.Dialog) *event.Subscriber {

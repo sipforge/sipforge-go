@@ -8,9 +8,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/routing"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/routing"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func (r *sessionRecord) locateDialogRequest(ctx context.Context, out *sipforge.SendContext, preferred *sipforge.Transport, tls *sipforge.TLSClientPolicy, complete func(*sipforge.Transport, netip.AddrPort, error)) error {

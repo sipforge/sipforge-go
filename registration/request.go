@@ -8,9 +8,9 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/internal/requestfields"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/internal/requestfields"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // PrepareRegister creates an independent, bodyless REGISTER. Preparation

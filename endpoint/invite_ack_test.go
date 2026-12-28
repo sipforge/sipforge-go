@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 const inviteACKTestOrigin = "Digest username=\"fixture-origin\", realm=\"origin.example.test\", nonce=\"public-origin\", " +

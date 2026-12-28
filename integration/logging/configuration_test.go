@@ -5,7 +5,7 @@ import (
 	"io"
 	"testing"
 
-	"github.com/sipforge/sipforge"
+	"github.com/sipforge/sipforge-go"
 )
 
 func TestStructuredLoggingInvalidEndpointConfiguration(t *testing.T) {

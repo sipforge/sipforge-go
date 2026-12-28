@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/invite"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/invite"
 )
 
 func TestSessionRedirectSettlesDeferredLocationBeforeNextTarget(t *testing.T) {

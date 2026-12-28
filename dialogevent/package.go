@@ -2,7 +2,7 @@
 // dialog-info documents.
 package dialogevent
 
-import "github.com/sipforge/sipforge/event"
+import "github.com/sipforge/sipforge-go/event"
 
 const eventName = "dialog"
 

@@ -9,9 +9,9 @@ import (
 
 	"github.com/pion/sdp/v3"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/invite"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/invite"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func readPRACKFinal(t *testing.T, f *reliableProgressServer, sequence, code int, repeat []byte) ([]byte, *sip.Message) {

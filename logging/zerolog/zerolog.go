@@ -10,7 +10,7 @@ import (
 	"time"
 
 	rszerolog "github.com/rs/zerolog"
-	"github.com/sipforge/sipforge"
+	"github.com/sipforge/sipforge-go"
 	"go.opentelemetry.io/otel/trace"
 )
 

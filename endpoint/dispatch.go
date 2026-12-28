@@ -5,8 +5,8 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/sipforge/sipforge/internal/frame"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/internal/frame"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 var errReceiveModuleNotFound = errors.New("receive module position was not found")

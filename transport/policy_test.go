@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 func TestUDPRestartPreparationRetainsPublication(t *testing.T) {

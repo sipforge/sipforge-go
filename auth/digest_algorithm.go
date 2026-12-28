@@ -11,7 +11,7 @@ import (
 	"hash"
 	"io"
 
-	"github.com/sipforge/sipforge/internal/text"
+	"github.com/sipforge/sipforge-go/internal/text"
 )
 
 // DigestAlgorithm identifies a SIP Digest algorithm. The zero value

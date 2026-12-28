@@ -10,9 +10,9 @@ import (
 
 	"github.com/pion/sdp/v3"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/invite"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/invite"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func (f *reinviteFixture) answer(t *testing.T, status int, reason string, description *sdp.SessionDescription) {

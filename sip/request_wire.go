@@ -5,7 +5,7 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/sipforge/sipforge/internal/text"
+	"github.com/sipforge/sipforge-go/internal/text"
 )
 
 type requestWireProfile uint8

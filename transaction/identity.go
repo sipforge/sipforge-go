@@ -5,7 +5,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // Identity owns the transaction's wire key, method and original branch.

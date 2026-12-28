@@ -10,9 +10,9 @@ import (
 
 	"github.com/pion/sdp/v3"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/invite"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/invite"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 const reinviteChangedOffer = "v=0\r\no=fixture 12345 67891 IN IP4 192.0.2.10\r\ns=Description check\r\n" +

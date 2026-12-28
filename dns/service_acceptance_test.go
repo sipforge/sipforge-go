@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge/dns"
+	"github.com/sipforge/sipforge-go/dns"
 )
 
 const serviceTestPrefix = "_sample._udp."

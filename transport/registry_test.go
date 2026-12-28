@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 func TestRegistryOrdersStreamsAndOldestEligibleRegistration(t *testing.T) {

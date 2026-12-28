@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transfer"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transfer"
 )
 
 func TestREFERStatusFragmentHonorsCountedBodyAndMedia(t *testing.T) {

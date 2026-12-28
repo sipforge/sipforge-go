@@ -5,7 +5,7 @@ import (
 	"errors"
 	"io"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // ErrCapacity identifies a dialog storage or branch limit.

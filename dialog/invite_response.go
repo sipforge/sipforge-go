@@ -3,7 +3,7 @@ package dialog
 import (
 	"bytes"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // InviteResponseTemplate owns the ordered response headers captured from an

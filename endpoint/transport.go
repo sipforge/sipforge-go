@@ -5,9 +5,9 @@ import (
 	"net/netip"
 	"time"
 
-	"github.com/sipforge/sipforge/internal/lifetime"
-	"github.com/sipforge/sipforge/internal/socket"
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/internal/lifetime"
+	"github.com/sipforge/sipforge-go/internal/socket"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 // ErrTransportClosed indicates that the handle no longer permits transport work.

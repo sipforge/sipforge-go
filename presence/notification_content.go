@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"errors"
 
-	"github.com/sipforge/sipforge/event"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/event"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 var errUnusableNotifyContent = errors.New("unusable presence notification content")

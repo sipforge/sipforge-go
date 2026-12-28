@@ -7,9 +7,9 @@ import (
 	"net/netip"
 	"sync/atomic"
 
-	"github.com/sipforge/sipforge/internal/logging"
-	"github.com/sipforge/sipforge/internal/network"
-	"github.com/sipforge/sipforge/signaling"
+	"github.com/sipforge/sipforge-go/internal/logging"
+	"github.com/sipforge/sipforge-go/internal/network"
+	"github.com/sipforge/sipforge-go/signaling"
 )
 
 // ErrStatelessDatagramSize indicates that the request exceeds the UDP size

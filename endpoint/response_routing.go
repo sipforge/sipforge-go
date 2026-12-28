@@ -3,8 +3,8 @@ package endpoint
 import (
 	"net/netip"
 
-	"github.com/sipforge/sipforge/routing"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/routing"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // ResponseRoute contains an independent host target and an optional observed

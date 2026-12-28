@@ -11,7 +11,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func registerEndpointDispatchTest(t *testing.T, e *Endpoint, module Module) ModuleID {

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func newLoggingIntegrationEndpoint(t *testing.T, name string) (*Endpoint, *loggingTestSink) {

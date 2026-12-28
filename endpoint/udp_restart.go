@@ -5,9 +5,9 @@ import (
 	"net"
 	"net/netip"
 
-	"github.com/sipforge/sipforge/internal/lifetime"
-	"github.com/sipforge/sipforge/internal/socket"
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/internal/lifetime"
+	"github.com/sipforge/sipforge-go/internal/socket"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 // ErrTransportUnavailable indicates that a transport cannot perform the

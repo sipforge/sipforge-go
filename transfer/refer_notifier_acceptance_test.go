@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/event"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transfer"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/event"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transfer"
 )
 
 type referNotifierAdmission struct {

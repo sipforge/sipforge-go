@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/pion/sdp/v3"
-	"github.com/sipforge/sipforge"
+	"github.com/sipforge/sipforge-go"
 )
 
 const (

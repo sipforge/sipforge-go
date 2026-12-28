@@ -3,9 +3,9 @@ package endpoint
 import (
 	"net/netip"
 
-	"github.com/sipforge/sipforge/internal/lifetime"
-	"github.com/sipforge/sipforge/internal/registrationbridge"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/internal/lifetime"
+	"github.com/sipforge/sipforge-go/internal/registrationbridge"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // SendContext holds one owned reference to a prepared SIP message. Create it

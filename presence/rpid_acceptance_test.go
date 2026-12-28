@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sipforge/sipforge/presence"
+	"github.com/sipforge/sipforge-go/presence"
 )
 
 const rpidWireNamespace = "urn:ietf:params:xml:ns:pidf:rpid"

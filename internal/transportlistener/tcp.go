@@ -5,8 +5,8 @@ import (
 	"net"
 	"net/netip"
 
-	"github.com/sipforge/sipforge/internal/socket"
-	"github.com/sipforge/sipforge/internal/transportpolicy"
+	"github.com/sipforge/sipforge-go/internal/socket"
+	"github.com/sipforge/sipforge-go/internal/transportpolicy"
 )
 
 // TCP owns a native accept chain and its advertised address. Use it by

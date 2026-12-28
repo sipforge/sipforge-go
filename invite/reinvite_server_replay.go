@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/pion/sdp/v3"
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func (r *sessionRecord) captureReinviteServerReplay(mod *modification, submission *serverSubmission, wire *sipforge.InviteReplay, admitted time.Time, timers sipforge.TransactionTimers) {

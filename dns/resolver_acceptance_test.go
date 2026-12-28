@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge/dns"
+	"github.com/sipforge/sipforge-go/dns"
 )
 
 const resolverTestTimeout = 3 * time.Second
