@@ -122,7 +122,10 @@ type exchangePeerResult struct {
 
 func runExchangeRound(ctx context.Context, spec exchangeSpec, id uint16, peers []*exchangePeer, cb exchangeCallbacks) (won bool, survivors int, localErr error) {
 	replies := make(chan exchangePeerResult, len(peers))
-	rejected := make(chan struct{}, 1)
+	var rejected chan struct{}
+	if cb.rejected != nil {
+		rejected = make(chan struct{}, 1)
+	}
 	var workers sync.WaitGroup
 	for _, peer := range peers {
 		if peer.failed {

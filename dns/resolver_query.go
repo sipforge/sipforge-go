@@ -199,15 +199,18 @@ func (r *Resolver) exchange(ctx context.Context, work *resolverExchange) {
 	defer work.cancel()
 	var retries uint64
 	var rejected bool
-	runExchange(ctx, work.spec, exchangeCallbacks{
+	callbacks := exchangeCallbacks{
 		result: func(result QueryResult) { r.completeExchange(work, result) },
 		sample: func(peer netip.AddrPort, delay time.Duration) {
 			r.observe(work, peer, delay)
 		},
-		retry:    func(int) { retries++ },
-		rejected: func() { rejected = true },
-		active:   func() bool { return r.exchangeActive(work) },
-	})
+		active: func() bool { return r.exchangeActive(work) },
+	}
+	if r.logger.Enabled(logging.Debug) {
+		callbacks.retry = func(int) { retries++ }
+		callbacks.rejected = func() { rejected = true }
+	}
+	runExchange(ctx, work.spec, callbacks)
 	r.logExchange(work.trace, retries, rejected)
 	r.mu.Lock()
 	r.detachLocked(work)
@@ -256,7 +259,7 @@ func (r *Resolver) completeExchange(work *resolverExchange, result QueryResult) 
 	if !cacheAccepted {
 		r.logCacheCapacity(work.trace)
 	}
-	if errors.Is(result.Err, ErrQueryNetwork) && len(subscribers) != 0 {
+	if len(subscribers) != 0 && r.logger.Permits(logging.Error) && errors.Is(result.Err, ErrQueryNetwork) {
 		r.logNetworkFailure(work.trace)
 	}
 }

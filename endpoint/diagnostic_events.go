@@ -115,3 +115,25 @@ func (e *Endpoint) logTransportLifecycle(level LogLevel, kind TransportType, ope
 		e.logger.LogUntraced(level, "transport", operation, message, LogString("transport", kind.Info().Protocol))
 	}
 }
+
+func (e *Endpoint) logTransportDiagnosticError(level LogLevel, kind TransportType, operation, message string, err error) {
+	if e.logger.Enabled(level) {
+		e.logger.LogUntraced(level, "transport", operation, message,
+			LogString("transport", kind.Info().Protocol), LogErrorCategory("error", diagnosticErrorCategory(streamIOError(err))))
+	}
+}
+
+func (e *Endpoint) logTransportAcquisitionError(kind TransportType, err error) {
+	if e == nil || err == nil || !e.logger.Permits(LogWarn) {
+		return
+	}
+	level := LogDebug
+	category := diagnosticErrorCategory(err)
+	if category == "capacity" {
+		level = LogWarn
+	}
+	if e.logger.Enabled(level) {
+		e.logger.LogUntraced(level, "transport", "acquire", "transport acquisition refused",
+			LogString("transport", kind.Info().Protocol), LogErrorCategory("error", category))
+	}
+}

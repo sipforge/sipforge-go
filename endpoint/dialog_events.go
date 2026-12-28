@@ -44,6 +44,9 @@ func (e *Endpoint) newServerNotifierDialogFor(in *ReceiveContext, tx *Transactio
 		return nil, endpointError(op, "", fmt.Errorf("%w: an explicit local Contact is required for a notifier dialog", ErrInvalidDialogURI))
 	}
 	dialog, err := e.newServerNotifierDialog(in, tx.record, options)
+	if err == nil {
+		e.logDialogCreation(dialog, tx.record, TransactionServer, "early")
+	}
 	return dialog, endpointError(op, "", err)
 }
 
@@ -414,8 +417,8 @@ func (d *Dialog) EstablishSubscriberDialog(in *ReceiveContext) (*Dialog, error) 
 	r := d.record
 	e := r.endpoint
 	e.mu.Lock()
-	defer e.mu.Unlock()
 	if err := r.checkSubscriberNotifyLocked(in, notify); err != nil {
+		e.mu.Unlock()
 		return nil, endpointError(op, "", err)
 	}
 	branch, err := r.registerSubscriberDialogLocked(notify)
@@ -425,6 +428,25 @@ func (d *Dialog) EstablishSubscriberDialog(in *ReceiveContext) (*Dialog, error) 
 		if string(field.Name) == "refer" {
 			branch.record.refer.RecordSent(first)
 		}
+	}
+	e.mu.Unlock()
+	if err == nil && e.logger.Permits(LogDebug) {
+		// Subscriber callbacks can hold a service lock and use a cloned
+		// NOTIFY without a scoped transaction. Recover its release boundary.
+		var owner *transactionRecord
+		if in.transaction != nil {
+			owner = in.transaction.record
+		} else if in.ref.Valid() {
+			if key, keyErr := transaction.WireKey(in.message); keyErr == nil {
+				e.mu.Lock()
+				owner = e.transactions.Find(key)
+				e.mu.Unlock()
+			}
+			if owner == nil {
+				return branch, nil
+			}
+		}
+		e.logDialogCreation(branch, owner, TransactionClient, "confirmed")
 	}
 	return branch, endpointError(op, "", err)
 }

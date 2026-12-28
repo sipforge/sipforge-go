@@ -200,9 +200,10 @@ func (l *Locator) Locate(ctx context.Context, target Target, complete func([]Can
 	if err != nil {
 		cancel(nil)
 		release(nil)
-		if options.Captured == nil && options.LogResult && l.errorCategory(err) == "capacity" {
-			l.cfg.Logger.LogCaptured(request.trace, logging.Warn, "routing", "locate", "SIP location capacity exhausted",
-				logging.ErrorCategory("error", "capacity"))
+		if options.Captured == nil && options.LogResult && options.Diagnostics.Enabled(l.cfg.Logger, logging.Warn) && l.errorCategory(err) == "capacity" {
+			options.Diagnostics.LogCapturedLazy(l.cfg.Logger, request.trace, logging.Warn, "routing", "locate", "SIP location capacity exhausted", func(fields []logging.Field) []logging.Field {
+				return append(fields, logging.ErrorCategory("error", "capacity"))
+			})
 		}
 		return err
 	}
@@ -273,7 +274,7 @@ func (token *locationCompletion) configuredResult(candidates []Candidate, err er
 
 func (token *locationCompletion) configuredFallback(cause error) {
 	request := token.request.Load()
-	if request == nil || !request.locator.cfg.Logger.Permits(logging.Debug) {
+	if request == nil || !request.diagnostics.Enabled(request.locator.cfg.Logger, logging.Debug) {
 		return
 	}
 	category := request.locator.errorCategory(cause)
@@ -362,25 +363,46 @@ func (r *locationRequest) deliver(candidates []Candidate, err error) {
 		r.release(nil)
 	}()
 	logger := r.locator.cfg.Logger
-	if r.fallbackCategory != "" && logger.Permits(logging.Debug) {
-		r.diagnostics.LogCaptured(logger, r.trace, logging.Debug, "routing", "dns_fallback", "SIP location using original host",
-			logging.ErrorCategory("error", r.fallbackCategory))
+	if r.fallbackCategory != "" && r.diagnostics.Enabled(logger, logging.Debug) {
+		category := r.fallbackCategory
+		r.diagnostics.LogCapturedLazy(logger, r.trace, logging.Debug, "routing", "dns_fallback", "SIP location using original host", func(fields []logging.Field) []logging.Field {
+			return append(fields, logging.ErrorCategory("error", category))
+		})
 	}
-	if r.logResult && logger.Permits(logging.Warn) {
-		if err != nil {
-			level, category := logging.Debug, r.locator.errorCategory(err)
-			if r.configured && category == "capacity" {
-				if r.logCapacity {
-					logger.LogCaptured(r.trace, logging.Warn, "routing", "locate", "SIP location capacity exhausted", logging.ErrorCategory("error", category))
-				}
-			} else if logger.Permits(level) {
-				logger.LogCaptured(r.trace, level, "routing", "locate", "SIP location failed", logging.ErrorCategory("error", category))
-			}
-		} else if logger.Permits(logging.Debug) {
-			logger.LogCaptured(r.trace, logging.Debug, "routing", "locate", "SIP location completed", logging.Int64("candidates", int64(len(candidates))))
-		}
-	}
+	r.logLocationResult(len(candidates), err)
 	r.complete(candidates, err)
+}
+
+func (r *locationRequest) logLocationResult(count int, err error) {
+	logger := r.locator.cfg.Logger
+	if !r.logResult || !logger.Permits(logging.Warn) {
+		return
+	}
+	debug := r.diagnostics.Enabled(logger, logging.Debug)
+	if err == nil {
+		if debug {
+			r.diagnostics.LogCapturedLazy(logger, r.trace, logging.Debug, "routing", "locate", "SIP location completed", func(fields []logging.Field) []logging.Field {
+				return append(fields, logging.Int64("candidates", int64(count)))
+			})
+		}
+		return
+	}
+	warn := r.configured && r.logCapacity && r.diagnostics.Enabled(logger, logging.Warn)
+	if !debug && !warn {
+		return
+	}
+	category := r.locator.errorCategory(err)
+	if r.configured && category == "capacity" {
+		if warn {
+			r.diagnostics.LogCapturedLazy(logger, r.trace, logging.Warn, "routing", "locate", "SIP location capacity exhausted", func(fields []logging.Field) []logging.Field {
+				return append(fields, logging.ErrorCategory("error", category))
+			})
+		}
+	} else if debug {
+		r.diagnostics.LogCapturedLazy(logger, r.trace, logging.Debug, "routing", "locate", "SIP location failed", func(fields []logging.Field) []logging.Field {
+			return append(fields, logging.ErrorCategory("error", category))
+		})
+	}
 }
 
 // PrepareShutdownLocked stops admission and snapshots the pending requests.

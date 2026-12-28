@@ -89,13 +89,15 @@ func (t *Transport) Send(ctx context.Context, out *SendContext, destination neti
 	if t == nil || t.state == nil {
 		return TransportSendResult{}, false, endpointError(op, "", ErrTransportClosed)
 	}
+	state := t.state
 	if out.isDerivedCancel() || out.isDialogSuccessACK() || out.isRegistrationRequest() || isCancelChallenge(out.Message()) {
+		state.endpoint.logDiagnosticError(ctx, LogDebug, "transport", "send", "transport send rejected", ErrInvalidTransaction)
 		return TransportSendResult{}, false, endpointError(op, "", ErrInvalidTransaction)
 	}
 	if t.rejectsSecureRoute(out.Message()) || out.isSIPSForwardRequest() && !t.state.info.Secure {
+		state.endpoint.logDiagnosticError(ctx, LogDebug, "transport", "send", "transport send rejected", ErrUnsuitableTransport)
 		return TransportSendResult{}, false, endpointError(op, "", ErrUnsuitableTransport)
 	}
-	state := t.state
 	logger := state.endpoint.logger
 	if logger.Enabled(LogDebug) || logger.Enabled(LogWarn) || logger.Enabled(LogError) {
 		trace := logger.Capture(ctx)
@@ -129,6 +131,9 @@ func (t *Transport) Send(ctx context.Context, out *SendContext, destination neti
 
 func (state *transportState) logDirectSend(trace LogTraceContext, result TransportSendResult, admissionErr error) {
 	logger := state.endpoint.logger
+	if !logger.Permits(LogError) {
+		return
+	}
 	cause := result.Err
 	level, message := LogDebug, "transport send completed"
 	if admissionErr != nil {

@@ -34,11 +34,16 @@ func (state *transportState) readFramedStream(read func(context.Context, []byte)
 		Activity:  state.streamReadActivity,
 		ReadError: streamIOError,
 		ReportFrameFailure: func(err error) {
-			if errors.Is(err, ErrEndpointCapacity) {
-				e.logUntracedDiagnosticError(LogWarn, "sip", "frame", "SIP frame budget exceeded", err)
+			if !e.logger.Enabled(LogDebug) {
 				return
 			}
-			e.logUntracedDiagnosticError(LogDebug, "sip", "frame", "SIP frame rejected", err)
+			if errors.Is(err, ErrEndpointCapacity) {
+				// The terminal stream owner reports the budget failure
+				// after releasing its readiness gate.
+				return
+			}
+			e.logger.LogUntraced(LogDebug, "sip", "frame", "SIP frame rejected",
+				LogErrorCategory("error", diagnosticErrorCategory(err)))
 		},
 	}, read)
 }

@@ -621,6 +621,12 @@ OpenTelemetry trace identifiers. For deferred work, the endpoint records
 the span identifiers available at submission. Logging omits SIP credentials,
 message bodies and peer identities. [Structured logging ADR](docs/adr/0003-structured-logging.md)
 
+Set `Config.Logging.Level` to `LogDebug` to inspect routing decisions,
+transaction timers, retransmissions, suppressed duplicates and dialog
+state changes. The default level for a configured backend is `LogInfo`.
+SipForge checks the configured level before preparing Debug snapshots
+and checks the sink outside protocol locks before building event fields.
+
 ## Lexical XML
 
 `xmltree.Parse` reads an exact-length UTF-8 slice and retains the original

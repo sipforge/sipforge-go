@@ -180,7 +180,7 @@ func (l Logger) Log(ctx context.Context, level Level, component, operation, msg 
 	}
 	defer s.active.Done()
 	if s.sink.Enabled(level) {
-		s.emit(s.trace(ctx), level, component, operation, msg, fields)
+		s.emit(s.trace(ctx), level, component, operation, msg, fields, nil)
 	}
 }
 
@@ -191,6 +191,10 @@ func (l Logger) LogUntraced(level Level, component, operation, msg string, field
 
 // LogCaptured emits an event with identifiers captured during admission.
 func (l Logger) LogCaptured(trace TraceContext, level Level, component, operation, msg string, fields ...Field) {
+	l.logCaptured(trace, level, component, operation, msg, fields, nil)
+}
+
+func (l Logger) logCaptured(trace TraceContext, level Level, component, operation, msg string, fields []Field, buildFields func([]Field) []Field) {
 	s := l.state
 	if s == nil || !s.accepts(level) || !s.begin() {
 		return
@@ -200,7 +204,7 @@ func (l Logger) LogCaptured(trace TraceContext, level Level, component, operatio
 		if !trace.valid() {
 			trace = TraceContext{}
 		}
-		s.emit(trace, level, component, operation, msg, fields)
+		s.emit(trace, level, component, operation, msg, fields, buildFields)
 	}
 }
 
@@ -214,7 +218,7 @@ func (s *loggerState) begin() bool {
 	return true
 }
 
-func (s *loggerState) emit(trace TraceContext, level Level, component, operation, msg string, fields []Field) {
+func (s *loggerState) emit(trace TraceContext, level Level, component, operation, msg string, fields []Field, buildFields func([]Field) []Field) {
 	var buffer [8]Field
 	all := buffer[:0]
 	if s.endpoint != "" {
@@ -230,6 +234,9 @@ func (s *loggerState) emit(trace TraceContext, level Level, component, operation
 		all = append(all, String("trace_id", trace.TraceID), String("span_id", trace.SpanID), String("trace_flags", trace.TraceFlags))
 	}
 	all = append(all, fields...)
+	if buildFields != nil {
+		all = buildFields(all)
+	}
 	s.sink.Log(level, msg, all...)
 }
 
@@ -248,7 +255,7 @@ func (l Logger) Finish(level Level, component, operation, msg string, fields ...
 	}
 	s.active.Wait()
 	if s.accepts(level) && s.sink.Enabled(level) {
-		s.emit(TraceContext{}, level, component, operation, msg, fields)
+		s.emit(TraceContext{}, level, component, operation, msg, fields, nil)
 	}
 }
 

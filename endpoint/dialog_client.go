@@ -70,13 +70,15 @@ func (e *Endpoint) NewClientDialog(options ClientDialogOptions) (*Dialog, error)
 		Contact: contact, Target: target, NextLocalCSeq: sequence,
 	}
 	e.mu.Lock()
-	defer e.mu.Unlock()
 	d, err := e.registerDialogLocked(info, 0)
 	if err != nil {
+		e.mu.Unlock()
 		return nil, endpointError(op, "", err)
 	}
 	d.record.InitialCSeq = sequence
 	d.record.onFork, d.record.onEarlyFork = options.OnFork, options.OnEarlyFork
+	e.mu.Unlock()
+	e.logDialogCreation(d, nil, TransactionClient, "initial")
 	return d, nil
 }
 
@@ -555,7 +557,9 @@ func (r *dialogRecord) prepareReplacementInvite(original *sip.Message, target *s
 	// The replay template holds the projected request and carries neither its
 	// original URI query nor the send metadata that enabled validation.
 	out.shared.uriReplacement = out.shared.uriReplacement || r.activity.InitialURIReplacement()
+	owner := r.initialTx
 	e.mu.Unlock()
+	e.logDialogCreation(next, owner, TransactionClient, "initial")
 	out.shared.redirectInvite = true
 	return next, out, nil
 }

@@ -89,7 +89,7 @@ func (e *Endpoint) beginStateless(ctx context.Context, selected *Transport, rawB
 	op, err := e.reserveStateless(owned, cancel, selected, rawBytes)
 	if err != nil {
 		cancel(nil)
-		if diagnosticErrorCategory(err) == "capacity" {
+		if e.logger.Permits(LogWarn) && diagnosticErrorCategory(err) == "capacity" {
 			e.logDiagnosticError(ctx, LogWarn, "stateless", "submit", "stateless send capacity exhausted", err)
 		}
 		return nil, err
@@ -309,6 +309,7 @@ func (op *statelessOperation) attemptEncoded(t *Transport, peer netip.AddrPort, 
 	if t.rejectsSecureRoute(out.Message()) {
 		return TransportSendResult{}, false, ErrUnsuitableTransport
 	}
+	op.logSendAttempt(t.state.info.Protocol)
 	options.bodyWritten = &op.bodyWritten
 	switch t.Info().Type {
 	case TransportUDP, TransportUDP6:
@@ -318,6 +319,13 @@ func (op *statelessOperation) attemptEncoded(t *Transport, peer netip.AddrPort, 
 		return t.sendEncodedStream(op.ctx, out, peer, nil, done, options)
 	default:
 		return TransportSendResult{}, false, fmt.Errorf("%w: unsupported stateless transport", ErrUnsuitableTransport)
+	}
+}
+
+func (op *statelessOperation) logSendAttempt(protocol string) {
+	if !op.routeDiagnosticsDeferred && op.endpoint.logger.Enabled(LogDebug) {
+		op.endpoint.logger.LogCaptured(op.trace, LogDebug, "stateless", "send", "stateless send attempted",
+			LogString("transport", protocol))
 	}
 }
 

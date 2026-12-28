@@ -37,22 +37,28 @@ func (r *Resolver) logService(deferred *logging.Deferred, trace logging.TraceCon
 		return
 	}
 	level, category := logging.Debug, ""
-	switch {
-	case errors.Is(result.Err, ErrResolverLimit):
+	if errors.Is(result.Err, ErrResolverLimit) {
 		level, category = logging.Warn, "capacity"
-	case errors.Is(result.Err, ErrServiceUnavailable):
-		category = "unavailable"
-	case errors.Is(result.Err, ErrNoService):
-		category = "no_service"
-	case errors.Is(result.Err, ErrInvalidServiceAnswer):
-		category = "invalid_answer"
-	case errors.Is(result.Err, ErrNoAnswer):
-		category = "no_address"
-	default:
-		_, category = resolveDiagnostic(result.Err)
 	}
-	if r.logger.Permits(level) {
-		deferred.LogCaptured(r.logger, trace, level, "dns", operation, "DNS service resolution completed",
-			logging.String("outcome", category), logging.Int64("targets", int64(len(result.Endpoints))))
+	if !deferred.Enabled(r.logger, level) {
+		return
 	}
+	if level == logging.Debug {
+		switch {
+		case errors.Is(result.Err, ErrServiceUnavailable):
+			category = "unavailable"
+		case errors.Is(result.Err, ErrNoService):
+			category = "no_service"
+		case errors.Is(result.Err, ErrInvalidServiceAnswer):
+			category = "invalid_answer"
+		case errors.Is(result.Err, ErrNoAnswer):
+			category = "no_address"
+		default:
+			_, category = resolveDiagnostic(result.Err)
+		}
+	}
+	targets := int64(len(result.Endpoints))
+	deferred.LogCapturedLazy(r.logger, trace, level, "dns", operation, "DNS service resolution completed", func(fields []logging.Field) []logging.Field {
+		return append(fields, logging.String("outcome", category), logging.Int64("targets", targets))
+	})
 }

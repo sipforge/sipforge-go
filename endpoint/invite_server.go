@@ -333,20 +333,23 @@ func (r *transactionRecord) receiveInviteServer(event TransactionEvent) {
 	e.mu.Lock()
 	status, err, expired := r.inviteServerExpiryLocked(time.Now())
 	if expired {
+		if err == nil {
+			r.recordTransactionAction("timer", "SIP transaction retention expired", true)
+		}
 		retirement := r.removeInLaneLocked(TransactionProtocolTimer, status, err)
 		e.mu.Unlock()
 		retirement.deliver()
 		return
 	}
 	state := r.Phase.State
-	replay := false
+	replay, wait := false, false
 	if method == sip.MethodInvite && (state == TransactionProceeding || state == TransactionCompleted) {
 		replay = r.server.replay != nil
 		if !r.server.unreliable && (r.server.active || r.inviteServer.waiting != nil) {
 			// A newer stream response is entitled to settle before the
 			// duplicate selects the response to replay.
 			r.server.repeatPending = true
-			replay = false
+			replay, wait = false, true
 		}
 	}
 	e.mu.Unlock()
@@ -357,7 +360,11 @@ func (r *transactionRecord) receiveInviteServer(event TransactionEvent) {
 	case method == sip.MethodAck && state == TransactionAccepted:
 		r.notifyInviteServer(event)
 	case replay:
-		r.replayServerResponse()
+		r.replayServerResponse(false)
+	case method == sip.MethodInvite:
+		r.recordDuplicateRequest(wait)
+	case method == sip.MethodAck && state == TransactionConfirmed:
+		r.recordTransactionAction("suppress", "SIP duplicate ACK suppressed", false)
 	}
 }
 
@@ -373,7 +380,7 @@ func (r *transactionRecord) drainInviteRepeat() {
 	eligible := server.replay != nil && (r.Phase.State == TransactionProceeding || r.Phase.State == TransactionCompleted)
 	e.mu.Unlock()
 	if eligible {
-		r.replayServerResponse()
+		r.replayServerResponse(false)
 	}
 }
 
@@ -669,6 +676,9 @@ func (r *transactionRecord) expireInviteServer(now time.Time) {
 	action := invite.OnTimer(r.Phase.State, now, r.timerProfile.T2)
 	status, err, expired := r.inviteServerTimerOutcomeLocked(action)
 	if expired {
+		if err == nil {
+			r.recordTransactionAction("timer", "SIP transaction retention expired", true)
+		}
 		retirement := r.removeInLaneLocked(TransactionProtocolTimer, status, err)
 		e.mu.Unlock()
 		retirement.deliver()
@@ -681,7 +691,7 @@ func (r *transactionRecord) expireInviteServer(now time.Time) {
 		defer r.retireInLane(TransactionProtocolTimer, status, ErrEndpointCapacity)
 	}
 	if action == transaction.ServerTimerRetransmit {
-		r.replayServerResponse()
+		r.replayServerResponse(true)
 	}
 }
 

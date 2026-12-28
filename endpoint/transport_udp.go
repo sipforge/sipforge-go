@@ -148,10 +148,19 @@ func (t *Transport) PublishedAddr() PublishedAddress {
 }
 
 func (state *transportState) receiveUDP(parser *sip.Parser, slab []byte, scratch *sip.Scratch, packet socket.Datagram, receivedAt time.Time) bool {
+	e := state.endpoint
 	if packet.Truncated() || packet.Count <= 0 || packet.Count > len(slab) {
+		if e.logger.Enabled(LogDebug) {
+			e.logger.LogUntraced(LogDebug, "sip", "frame", "SIP datagram rejected",
+				LogBool("truncated", packet.Truncated()), LogInt64("bytes", int64(packet.Size)))
+		}
 		return true
 	}
 	if _, err := transport.UDPAddressFamily(packet.Peer.Addr(), state.info.Family); err != nil {
+		if e.logger.Enabled(LogDebug) {
+			e.logger.LogUntraced(LogDebug, "transport", "receive", "transport datagram rejected",
+				LogString("transport", state.info.Protocol), LogErrorCategory("error", "address_family"))
+		}
 		return true
 	}
 	frame, err := sip.DatagramMessageLength(slab[:packet.Count:packet.Count], sip.Limits{})
@@ -159,7 +168,6 @@ func (state *transportState) receiveUDP(parser *sip.Parser, slab []byte, scratch
 		state.endpoint.logUntracedDiagnosticError(LogDebug, "sip", "frame", "SIP frame rejected", err)
 		return true
 	}
-	e := state.endpoint
 	e.mu.Lock()
 	if e.closing || state.retired || !state.datagram.Active() ||
 		(!state.registration.Valid() && state.externalHolds == 0) {

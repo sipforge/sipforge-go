@@ -23,6 +23,7 @@ type deferredRecord struct {
 	level                         Level
 	component, operation, message string
 	fields                        []Field
+	buildFields                   func([]Field) []Field
 }
 
 type deferredKey struct{}
@@ -44,30 +45,67 @@ func DeferredFrom(ctx context.Context) *Deferred {
 	return batch
 }
 
+// Enabled reports whether an event is eligible for recording. A held batch
+// checks only the configured level, without consulting the backend. A nil
+// or released batch checks the sink as well.
+func (d *Deferred) Enabled(logger Logger, level Level) bool {
+	if !logger.Permits(level) {
+		return false
+	}
+	if d != nil {
+		d.mu.Lock()
+		held := !d.released
+		d.mu.Unlock()
+		if held {
+			return true
+		}
+	}
+	return logger.Enabled(level)
+}
+
 // LogCaptured stages an event without invoking the backend while the batch is
 // held. A nil or released batch emits synchronously. An exhausted batch
 // discards additional records without affecting the operation it observes.
 func (d *Deferred) LogCaptured(logger Logger, trace TraceContext, level Level, component, operation, message string, fields ...Field) {
-	if d == nil {
-		logger.LogCaptured(trace, level, component, operation, message, fields...)
+	d.log(deferredRecord{
+		logger: logger, trace: trace, level: level, component: component,
+		operation: operation, message: message, fields: fields,
+	})
+}
+
+// LogCapturedLazy delays appending fields until the sink admits the event.
+// Check Enabled first, and capture only independent diagnostic values in
+// buildFields. It must not retain protocol resources or caller contexts.
+func (d *Deferred) LogCapturedLazy(logger Logger, trace TraceContext, level Level, component, operation, message string, buildFields func([]Field) []Field) {
+	d.log(deferredRecord{
+		logger: logger, trace: trace, level: level, component: component,
+		operation: operation, message: message, buildFields: buildFields,
+	})
+}
+
+func (d *Deferred) log(record deferredRecord) {
+	if !record.logger.Permits(record.level) {
 		return
 	}
-	if !logger.Permits(level) {
+	if d == nil {
+		record.emit()
 		return
 	}
 	d.mu.Lock()
 	if !d.released {
 		if len(d.records) < maxDeferredRecords {
-			d.records = append(d.records, deferredRecord{
-				logger: logger, trace: trace, level: level, component: component,
-				operation: operation, message: message, fields: slices.Clone(fields),
-			})
+			record.fields = slices.Clone(record.fields)
+			d.records = append(d.records, record)
 		}
 		d.mu.Unlock()
 		return
 	}
 	d.mu.Unlock()
-	logger.LogCaptured(trace, level, component, operation, message, fields...)
+	record.emit()
+}
+
+func (r deferredRecord) emit() {
+	r.logger.logCaptured(r.trace, r.level, r.component, r.operation, r.message, r.fields, r.buildFields)
 }
 
 // Release makes the batch available to the backend without holding its lock.
@@ -82,6 +120,6 @@ func (d *Deferred) Release() {
 	d.records = nil
 	d.mu.Unlock()
 	for _, record := range records {
-		record.logger.LogCaptured(record.trace, record.level, record.component, record.operation, record.message, record.fields...)
+		record.emit()
 	}
 }

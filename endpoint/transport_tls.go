@@ -168,7 +168,12 @@ func (e *Endpoint) startTLS(local netip.AddrPort, options TLSListenerOptions) (*
 		func(info socket.TLSInfo, result socket.TLSResult) {
 			l.reportAcceptFailure(info, tlsResultError(result))
 		},
-		l.reportAcceptFailure,
+		func(info socket.TLSInfo, err error) {
+			if !errors.Is(err, ErrTransportClosed) && !errors.Is(err, ErrEndpointClosed) {
+				e.logTransportDiagnosticError(LogWarn, kind, "accept", "transport publication refused", err)
+			}
+			l.reportAcceptFailure(info, err)
+		},
 	)
 	l.listener = listener
 	e.mu.Lock()
@@ -251,6 +256,7 @@ func (l *tlsFactory) publishAccepted(raw *socket.TLSStream, info socket.TLSInfo)
 // can report negotiation pending. Release the handle when finished.
 func (e *Endpoint) AcquireTLS(peer netip.AddrPort, options TLSAcquireOptions) (*Transport, error) {
 	t, err := e.acquireTLS(peer, options, true)
+	e.logTransportAcquisitionError(TransportTLS, err)
 	return t, endpointError("acquire TLS transport", "", err)
 }
 
@@ -421,6 +427,7 @@ func (state *transportState) finishTLSRead(cause error, orderly bool) {
 	// A reader can also exit while an idle or graceful close already owns
 	// retirement. It must not interrupt that owner's alert.
 	if terminal.state != nil {
+		terminal.receiving = true
 		terminal.run()
 	}
 }

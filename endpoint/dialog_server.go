@@ -34,6 +34,9 @@ func (e *Endpoint) NewServerDialog(in *ReceiveContext, tx *Transaction, options 
 		return nil, endpointError(op, "", ErrInvalidDialog)
 	}
 	dialog, err := e.newServerDialog(in, tx.record, options)
+	if err == nil {
+		e.logDialogCreation(dialog, tx.record, TransactionServer, "initial")
+	}
 	return dialog, endpointError(op, "", err)
 }
 

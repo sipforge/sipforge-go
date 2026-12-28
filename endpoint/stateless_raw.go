@@ -29,6 +29,7 @@ func (e *Endpoint) SendRaw(ctx context.Context, data []byte, peer netip.AddrPort
 	const action = "send raw SIP data"
 	candidate, err := explicitRawCandidate(peer, options)
 	if err != nil {
+		e.logDiagnosticError(ctx, LogDebug, "routing", "prepare", "SIP raw route rejected", err)
 		return TransportSendResult{}, false, endpointError(action, "", err)
 	}
 	op, err := e.beginStateless(ctx, options.Transport, len(data))
@@ -60,6 +61,7 @@ func (e *Endpoint) SendRawURI(ctx context.Context, data []byte, uri *sip.URI, op
 	const action = "send raw SIP data to URI"
 	target, err := rawDestinationForURI(uri, options)
 	if err != nil {
+		e.logDiagnosticError(ctx, LogDebug, "routing", "prepare", "SIP raw route rejected", err)
 		return TransportSendResult{}, false, endpointError(action, "", err)
 	}
 	op, err := e.beginStateless(ctx, options.Transport, len(data))
@@ -178,6 +180,7 @@ func (op *statelessOperation) tryStatelessRaw(wire []byte, candidate LocationCan
 	if err != nil {
 		return TransportSendResult{}, false, err
 	}
+	op.logSendAttempt(transport.state.info.Protocol)
 	release = sync.OnceFunc(release)
 	defer release()
 	if transport.Info().Datagram {

@@ -18,29 +18,31 @@ func (r *Resolver) captureTrace(ctx context.Context, deferred *logging.Deferred)
 }
 
 func (r *Resolver) logCapacity(deferred *logging.Deferred, trace logging.TraceContext, operation string) {
-	if r.logger.Permits(logging.Warn) {
-		deferred.LogCaptured(r.logger, trace, logging.Warn, "dns", operation, "DNS resolver capacity exceeded",
-			logging.ErrorCategory("error", "capacity"))
+	if deferred.Enabled(r.logger, logging.Warn) {
+		deferred.LogCapturedLazy(r.logger, trace, logging.Warn, "dns", operation, "DNS resolver capacity exceeded", func(fields []logging.Field) []logging.Field {
+			return append(fields, logging.ErrorCategory("error", "capacity"))
+		})
 	}
 }
 
 func (r *Resolver) logCacheCapacity(trace logging.TraceContext) {
-	if r.logger.Permits(logging.Warn) {
+	if r.logger.Enabled(logging.Warn) {
 		r.logger.LogCaptured(trace, logging.Warn, "dns", "cache_store", "DNS cache capacity exceeded",
 			logging.ErrorCategory("error", "capacity"))
 	}
 }
 
 func (r *Resolver) logResult(deferred *logging.Deferred, trace logging.TraceContext, err error, operation string) {
-	if !r.logger.Permits(logging.Error) {
+	if !r.logger.Permits(logging.Error) || (err == nil && !r.logger.Permits(logging.Debug)) {
 		return
 	}
 	level, category := resolveDiagnostic(err)
-	if !r.logger.Permits(level) {
+	if !deferred.Enabled(r.logger, level) {
 		return
 	}
-	deferred.LogCaptured(r.logger, trace, level, "dns", operation, "DNS subscription completed",
-		logging.String("outcome", category))
+	deferred.LogCapturedLazy(r.logger, trace, level, "dns", operation, "DNS subscription completed", func(fields []logging.Field) []logging.Field {
+		return append(fields, logging.String("outcome", category))
+	})
 }
 
 func resolveDiagnostic(err error) (logging.Level, string) {
@@ -66,14 +68,14 @@ func resolveDiagnostic(err error) (logging.Level, string) {
 }
 
 func (r *Resolver) logNetworkFailure(trace logging.TraceContext) {
-	if r.logger.Permits(logging.Error) {
+	if r.logger.Enabled(logging.Error) {
 		r.logger.LogCaptured(trace, logging.Error, "dns", "exchange", "DNS exchange failed",
 			logging.ErrorCategory("error", "network"))
 	}
 }
 
 func (r *Resolver) logExchange(trace logging.TraceContext, retries uint64, rejected bool) {
-	if !r.logger.Permits(logging.Debug) {
+	if retries == 0 && !rejected || !r.logger.Enabled(logging.Debug) {
 		return
 	}
 	if retries != 0 {

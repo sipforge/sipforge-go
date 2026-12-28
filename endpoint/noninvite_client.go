@@ -449,6 +449,8 @@ func (r *transactionRecord) receiveNonInviteClient(event TransactionEvent) {
 			return
 		}
 		r.completeNonInviteClient(event)
+	case r.Phase.State == TransactionCompleted:
+		r.recordTransactionAction("suppress", "SIP response ignored during retention", false)
 	}
 }
 
@@ -508,6 +510,7 @@ func (r *transactionRecord) finishNonInviteClient(event TransactionEvent, unreli
 func (r *transactionRecord) expireNonInviteClient(now time.Time) {
 	switch r.client.OnTimer(r.Phase.State, now) {
 	case transaction.ClientTimerRetire:
+		r.recordTransactionAction("timer", "SIP transaction retention expired", true)
 		r.retireInLane(TransactionProtocolTimer, r.Phase.Status, nil)
 	case transaction.ClientTimerTimeout:
 		r.retireInLane(TransactionProtocolTimer, 408, ErrTransactionTimeout)
@@ -518,7 +521,7 @@ func (r *transactionRecord) expireNonInviteClient(now time.Time) {
 
 func (r *transactionRecord) retransmitNonInviteClient(now time.Time) {
 	c := &r.client
-	r.recordTransactionRepeat("retransmit", "SIP transaction request retransmitted")
+	r.recordTransactionAction("retransmit", "SIP transaction request retransmitted", true)
 	result := c.replay.send()
 	if result.Err != nil {
 		r.failNonInviteClient(result.Err)

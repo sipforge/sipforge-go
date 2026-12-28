@@ -311,10 +311,13 @@ func (r *transactionRecord) receiveNonInviteServer(event TransactionEvent) {
 		}
 		e.mu.Unlock()
 		if replay {
-			r.replayServerResponse()
+			r.replayServerResponse(false)
+		} else {
+			r.recordDuplicateRequest(wait)
 		}
 		return
 	}
+	r.recordTransactionDiagnostic(event)
 	armed := true
 	if r.server.suppressTrying {
 		// Response admission reads the saved route error.
@@ -331,13 +334,26 @@ func (r *transactionRecord) receiveNonInviteServer(event TransactionEvent) {
 	}
 }
 
-func (r *transactionRecord) replayServerResponse() {
+func (r *transactionRecord) recordDuplicateRequest(wait bool) {
+	if wait {
+		r.recordTransactionAction("defer_replay", "SIP duplicate request replay deferred", false)
+	} else {
+		r.recordTransactionAction("suppress", "SIP duplicate request suppressed", false)
+	}
+}
+
+func (r *transactionRecord) replayServerResponse(timer bool) {
 	e := r.endpoint
 	e.mu.Lock()
 	server := &r.server
 	replay := server.replay
-	if e.closing || replay == nil || replay.suppress.Load() {
+	if e.closing || replay == nil {
 		e.mu.Unlock()
+		return
+	}
+	if replay.suppress.Load() {
+		e.mu.Unlock()
+		r.recordTransactionAction("suppress", "SIP response replay suppressed", timer)
 		return
 	}
 	ctx := e.statelessContext
@@ -348,7 +364,7 @@ func (r *transactionRecord) replayServerResponse() {
 		ctx = server.replayContext
 	}
 	e.mu.Unlock()
-	r.recordTransactionRepeat("replay", "SIP transaction response replayed")
+	r.recordTransactionAction("replay", "SIP transaction response replayed", timer)
 	result := replay.sendResponse(ctx, func(result TransportSendResult) {
 		if result.Err != nil {
 			r.queueProtocolAction(func() { r.failServerReplay(result.Err) }, nil)
@@ -869,7 +885,7 @@ func (r *transactionRecord) completeServerResponseWithCompletion(status int, now
 		if !armed {
 			r.retireInLane(TransactionProtocolTimer, savedStatus, ErrEndpointCapacity)
 		} else if repeat {
-			r.replayServerResponse()
+			r.replayServerResponse(false)
 		}
 		return
 	}
@@ -908,7 +924,7 @@ func (r *transactionRecord) completeServerResponseWithCompletion(status int, now
 	} else if next == TransactionCompleted && !server.unreliable {
 		r.retireInLane(TransactionProtocolTimer, status, nil)
 	} else if next == TransactionProceeding && repeat {
-		r.replayServerResponse()
+		r.replayServerResponse(false)
 	}
 }
 
@@ -918,11 +934,13 @@ func (r *transactionRecord) expireNonInviteServer(now time.Time) {
 	e.mu.Lock()
 	switch server.OnTimer(r.Phase.State, now, server.active || server.queued) {
 	case transaction.ServerTimerRetire:
+		r.recordTransactionAction("timer", "SIP transaction retention expired", true)
 		status := r.Phase.Status
 		e.mu.Unlock()
 		r.retireInLane(TransactionProtocolTimer, status, nil)
 		return
 	case transaction.ServerTimerTrying:
+		r.recordTransactionAction("timer", "SIP provisional response timer expired", true)
 	default:
 		e.mu.Unlock()
 		return

@@ -206,10 +206,22 @@ func (l *tcpFactory) withdraw() {
 }
 
 func (l *tcpFactory) accept(_ *socket.Active, conn *net.TCPConn, peer netip.AddrPort, err error) bool {
+	e := l.endpoint
 	if err != nil {
+		if e.logger.Permits(LogError) {
+			e.mu.Lock()
+			open := !l.closed && !e.closing
+			e.mu.Unlock()
+			if open && e.logger.Enabled(LogError) {
+				category := diagnosticErrorCategory(err)
+				if category != "closed" && category != "canceled" {
+					e.logger.LogUntraced(LogError, "transport", "accept", "transport accept failed",
+						LogString("transport", l.kind.Info().Protocol), LogErrorCategory("error", category))
+				}
+			}
+		}
 		return false
 	}
-	e := l.endpoint
 	e.mu.Lock()
 	if l.closed || e.closing {
 		e.mu.Unlock()
@@ -219,18 +231,21 @@ func (l *tcpFactory) accept(_ *socket.Active, conn *net.TCPConn, peer netip.Addr
 	if err := e.checkTransportCapacityLocked(); err != nil {
 		e.mu.Unlock()
 		_ = conn.Close()
+		e.logTransportDiagnosticError(LogWarn, l.kind, "accept", "transport connection refused", err)
 		return true
 	}
 	reg, err := e.io.RegisterTCP(conn)
 	if err != nil {
 		e.mu.Unlock()
 		_ = conn.Close()
+		e.logTransportDiagnosticError(LogWarn, l.kind, "accept", "transport registration refused", err)
 		return true
 	}
 	active, err := socket.Activate(reg, socket.ActiveOptions{})
 	if err != nil {
 		e.mu.Unlock()
 		_ = reg.Close()
+		e.logTransportDiagnosticError(LogWarn, l.kind, "accept", "transport activation refused", err)
 		return true
 	}
 	state := e.newTCPStreamLocked(l, active, peer, StreamInbound)
@@ -245,6 +260,7 @@ func (l *tcpFactory) accept(_ *socket.Active, conn *net.TCPConn, peer netip.Addr
 // rejects without trying a different connection.
 func (e *Endpoint) AcquireTCP(peer netip.AddrPort, options TCPAcquireOptions) (*Transport, error) {
 	t, err := e.acquireTCP(peer, options, true, startTCPConnector)
+	e.logTransportAcquisitionError(TransportTCP, err)
 	return t, endpointError("acquire TCP transport", "", err)
 }
 
@@ -329,7 +345,7 @@ func (e *Endpoint) acquireTCP(peer netip.AddrPort, options TCPAcquireOptions, lo
 	if err := connect(ctx, active, network, peer, local, func(err error) { result <- err }); err != nil {
 		e.mu.Unlock()
 		cancel()
-		return nil, errors.Join(streamIOError(err), active.Close())
+		return nil, &logging.OwnedError{Primary: streamIOError(err), Secondary: active.Close()}
 	}
 	state := e.newTCPStreamLocked(listener, active, peer, StreamOutbound)
 	t := state.retainTransportLocked()
@@ -392,7 +408,7 @@ func (state *transportState) startTCPWorkersLocked(active *socket.Active, result
 		}
 		local, _ := active.TCPAddresses()
 		if state.announceStreamConnected(local) {
-			state.disconnectStream(state.readSIPStream())
+			state.disconnectStreamMode(state.readSIPStream(), true)
 		}
 	})
 }
@@ -548,6 +564,8 @@ type streamTermination struct {
 	connect    *tlsConnectWork
 	orderly    bool
 	connecting bool
+	receiving  bool
+	idle       bool
 	cause      error
 }
 
@@ -590,6 +608,10 @@ func (state *transportState) claimStreamTerminationModeLocked(cause error, order
 }
 
 func (state *transportState) disconnectStream(cause error) {
+	state.disconnectStreamMode(cause, false)
+}
+
+func (state *transportState) disconnectStreamMode(cause error, receiving bool) {
 	e := state.endpoint
 	e.mu.Lock()
 	terminal := state.claimStreamTerminationLocked(cause)
@@ -606,6 +628,7 @@ func (state *transportState) disconnectStream(cause error) {
 		_ = abort.Close()
 	}
 	if terminal.state != nil {
+		terminal.receiving = receiving
 		terminal.run()
 	}
 }
@@ -622,11 +645,7 @@ func (terminal streamTermination) run() {
 		close(stream.terminalDone)
 		e.changed.Broadcast()
 		e.mu.Unlock()
-		if terminal.connecting && diagnosticErrorCategory(terminal.cause) == "local_failure" {
-			e.logUntracedDiagnosticError(LogError, "transport", "connect", "TCP connect failed", terminal.cause)
-		} else {
-			e.logTransportLifecycle(LogDebug, state.info.Type, "disconnect", "transport disconnected")
-		}
+		terminal.logOutcome()
 	}()
 	if terminal.connect != nil {
 		terminal.connect.cancel()
@@ -650,6 +669,37 @@ func (terminal streamTermination) run() {
 	defer terminal.withdrawal.notify()
 	if terminal.handler != nil {
 		terminal.handler(state.borrowed, TransportStateDisconnected)
+	}
+}
+
+// logOutcome runs after the terminal notification gate is released.
+func (terminal streamTermination) logOutcome() {
+	state := terminal.state
+	logger := state.endpoint.logger
+	if !logger.Permits(LogError) {
+		return
+	}
+	level, component, operation, message := LogDebug, "transport", "disconnect", "transport disconnected"
+	category := ""
+	if terminal.idle {
+		category = "idle_timeout"
+	} else if terminal.connecting || terminal.receiving {
+		category = diagnosticErrorCategory(terminal.cause)
+		switch {
+		case terminal.connecting && category == "local_failure":
+			level, operation, message = LogError, "connect", "TCP connect failed"
+		case terminal.receiving && category == "capacity":
+			level, component, operation, message = LogWarn, "sip", "frame", "SIP frame budget exceeded"
+		case terminal.receiving && category == "local_failure":
+			level, operation, message = LogError, "receive", "transport receive failed"
+		}
+	}
+	if logger.Enabled(level) {
+		if category == "" {
+			category = diagnosticErrorCategory(terminal.cause)
+		}
+		logger.LogUntraced(level, component, operation, message,
+			LogString("transport", state.info.Protocol), LogErrorCategory("error", category))
 	}
 }
 
@@ -778,6 +828,7 @@ func (state *transportState) expireStreamIdle(*scheduler.Scheduler, *scheduler.E
 		return
 	}
 	terminal := state.claimStreamTerminationModeLocked(fmt.Errorf("SIP stream idle timeout: %w", context.DeadlineExceeded), true)
+	terminal.idle = true
 	e.mu.Unlock()
 	if terminal.state != nil {
 		terminal.run()

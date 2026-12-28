@@ -424,6 +424,7 @@ func (r *transactionRecord) receiveRetainedInviteResponse(event TransactionEvent
 	e.mu.Lock()
 	client := &r.invite
 	if client.RetentionExpired(time.Now()) {
+		r.recordTransactionAction("timer", "SIP transaction retention expired", true)
 		retirement := r.removeInLaneLocked(TransactionProtocolTimer, r.Phase.Status, nil)
 		e.mu.Unlock()
 		retirement.deliver()
@@ -432,6 +433,7 @@ func (r *transactionRecord) receiveRetainedInviteResponse(event TransactionEvent
 	switch transaction.ClassifyInviteReply(r.Phase.State, event.StatusCode) {
 	case transaction.InviteReplyFailureReplay:
 		e.mu.Unlock()
+		r.recordTransactionAction("replay", "SIP failure ACK replay requested", false)
 		_ = r.sendInviteFailureACK(event.Receive.Message())
 	case transaction.InviteReplySuccessReplay:
 		r.commitInviteResponseLocked(&event, TransactionAccepted)
@@ -440,6 +442,7 @@ func (r *transactionRecord) receiveRetainedInviteResponse(event TransactionEvent
 		r.notifyInviteResponse(event, callback, match)
 	default:
 		e.mu.Unlock()
+		r.recordTransactionAction("suppress", "SIP response ignored during retention", false)
 	}
 }
 
@@ -507,6 +510,7 @@ func (r *transactionRecord) expireInviteClient(now time.Time) {
 	switch r.Phase.State {
 	case TransactionCompleted, TransactionAccepted:
 		if action == transaction.ClientTimerRetire {
+			r.recordTransactionAction("timer", "SIP transaction retention expired", true)
 			retirement := r.removeInLaneLocked(TransactionProtocolTimer, r.Phase.Status, nil)
 			e.mu.Unlock()
 			retirement.deliver()
@@ -535,7 +539,7 @@ func (r *transactionRecord) expireInviteClient(now time.Time) {
 		armed := r.armProtocolLocked(client.ActiveDeadline())
 		e.mu.Unlock()
 		if action == transaction.ClientTimerRetransmit {
-			r.recordTransactionRepeat("retransmit", "SIP transaction request retransmitted")
+			r.recordTransactionAction("retransmit", "SIP transaction request retransmitted", true)
 			if result := replay.send(); result.Err != nil {
 				r.failInviteWrite(result.Err)
 				return

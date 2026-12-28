@@ -274,3 +274,12 @@ evidence. The maintainer waived separate review for this refactoring run.
 | 101 | `relocate-integration-tests` ([archived](../openspec/changes/archive/2026-12-27-relocate-integration-tests/)) | 100 | Move public end-to-end tests, reuse fixtures and verify unchanged acceptance coverage. | Archived |
 | 102 | `simplify-root-facade` ([archived](../openspec/changes/archive/2026-12-27-simplify-root-facade/)) | 100–101 | Retain construction and useful public entry points. Compile examples and update migration documentation. | Archived |
 | 103 | `verify-service-boundaries` ([archived](../openspec/changes/archive/2026-12-27-verify-service-boundaries/)) | 102 | Verify acyclic imports, adapter isolation, root layout, test suites and handoff traceability. | Archived |
+
+## Core diagnostics
+
+[improve-core-logging](../openspec/changes/archive/2026-12-28-improve-core-logging/) builds on
+change 78 and the endpoint service extraction. Gate Debug work before
+preparing fields and snapshots, then cover missing transport, stateless,
+transaction and dialog decisions under [ADR 0003](adr/0003-structured-logging.md).
+Run tests, race tests, vet, build and lint for all three modules.
+See [Go-only coverage](coverage.md#go-only-cross-cutting-requirements) for status.

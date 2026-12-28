@@ -6,7 +6,10 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
+	"sync/atomic"
 	"time"
+
+	"github.com/sipforge/sipforge/internal/logging"
 )
 
 // DatagramBufferSize is the writable storage required to read one datagram.
@@ -155,8 +158,20 @@ func (s *IOService) RegisterUDPReaders(conn *net.UDPConn, count, limit int, fact
 	s.bytes += count * DatagramBufferSize
 	s.mu.Unlock()
 
+	// A socket failure can wake every registered reader. One diagnostic
+	// belongs to the failing registration, with no error text or peer data.
+	var reportFailure func()
+	if logger := s.limits.Logger; logger.Permits(logging.Error) {
+		var reported atomic.Bool
+		reportFailure = func() {
+			if reported.CompareAndSwap(false, true) && logger.Enabled(logging.Error) {
+				logger.LogUntraced(logging.Error, "transport", "receive", "UDP reception failed",
+					logging.String("transport", "UDP"), logging.ErrorCategory("error", "udp_receive"))
+			}
+		}
+	}
 	for i := range count {
-		go r.runUDPReader(i, limit, factory)
+		go r.runUDPReader(i, limit, factory, reportFailure)
 	}
 	return r, nil
 }
@@ -239,7 +254,7 @@ func (r *Registration) DetachQuiescedUDP() (*net.UDPConn, error) {
 	return r.udp, nil
 }
 
-func (r *Registration) runUDPReader(slot, limit int, factory func(int) UDPReadCallback) {
+func (r *Registration) runUDPReader(slot, limit int, factory func(int) UDPReadCallback, reportFailure func()) {
 	defer r.releaseUDPReader()
 	if r.retiring() {
 		return
@@ -263,6 +278,9 @@ func (r *Registration) runUDPReader(slot, limit int, factory func(int) UDPReadCa
 		if err != nil {
 			if !r.retiring() {
 				_ = r.Close()
+				if reportFailure != nil {
+					reportFailure()
+				}
 			}
 			return
 		}
