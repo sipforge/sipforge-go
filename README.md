@@ -30,6 +30,15 @@ go get github.com/sipforge/sipforge-go/logging/zap@v0.1.0-rc.1
 go get github.com/sipforge/sipforge-go/logging/zerolog@v0.1.0-rc.1
 ```
 
+If `go get` reports that the already downloaded core module does not contain
+an adapter package, download the adapter module explicitly and retry its
+`go get` command. For example:
+
+```sh
+go mod download github.com/sipforge/sipforge-go/logging/zap@v0.1.0-rc.1
+go get github.com/sipforge/sipforge-go/logging/zap@v0.1.0-rc.1
+```
+
 See the [changelog](CHANGELOG.md) and [GitHub releases](https://github.com/sipforge/sipforge-go/releases)
 for release details.
 

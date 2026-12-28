@@ -70,6 +70,13 @@ match the release and that the core-only module graph excludes the optional
 logger and trace dependencies. Check that each adapter emits its structured
 logging output. Retry transient proxy propagation errors within a bounded wait.
 
+Use separate empty module caches for the initial installation checks. Also
+check adding each adapter after installing the core in a client. If Go reports
+that the cached core module does not contain the adapter package, run
+`go mod download <adapter-module>@VERSION` before retrying `go get` for that
+adapter. Verify this sequence and document it in the installation instructions
+and release notes when required.
+
 Create a single GitHub Release on the root tag after external installation passes.
 Mark candidates as prereleases and stable releases as normal releases. Include
 the changelog entry, installation commands for all three modules, known limitations
