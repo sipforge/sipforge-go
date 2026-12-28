@@ -3,7 +3,7 @@ package endpoint
 import (
 	"testing"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func TestDialogIdentityEarlyForkClaimPersistsThroughSuccessRepeats(t *testing.T) {

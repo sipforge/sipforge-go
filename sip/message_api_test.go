@@ -6,7 +6,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func publicMethod(t *testing.T, token string) sip.Method {

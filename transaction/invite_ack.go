@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/sipforge/sipforge/internal/requestfields"
-	"github.com/sipforge/sipforge/internal/requestline"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/internal/requestfields"
+	"github.com/sipforge/sipforge-go/internal/requestline"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // ResponseView exposes the start line and ordered headers of a response.

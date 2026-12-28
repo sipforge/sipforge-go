@@ -6,10 +6,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/sipforge/sipforge/internal/authrequest"
-	"github.com/sipforge/sipforge/internal/milenage"
-	"github.com/sipforge/sipforge/internal/text"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/internal/authrequest"
+	"github.com/sipforge/sipforge-go/internal/milenage"
+	"github.com/sipforge/sipforge-go/internal/text"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // AKAPrepareInput supplies independent copies of the selected challenge,

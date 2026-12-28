@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 func TestInviteCancellationClaimsTagAndSchedulesOneFailure(t *testing.T) {

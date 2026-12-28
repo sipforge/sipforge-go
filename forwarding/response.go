@@ -7,10 +7,10 @@ import (
 	"fmt"
 	"net/netip"
 
-	"github.com/sipforge/sipforge/routing"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/routing"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 // PrepareResponse copies a SIP response and removes its first Via value.

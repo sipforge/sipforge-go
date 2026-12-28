@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 const statefulTestCallID = "stateless@example.test"

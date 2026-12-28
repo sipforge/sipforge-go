@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func notifierSubscribeWire(protocol, sentBy, branch, fromTag string, routes ...string) []byte {

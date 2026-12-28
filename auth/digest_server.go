@@ -4,7 +4,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 var (

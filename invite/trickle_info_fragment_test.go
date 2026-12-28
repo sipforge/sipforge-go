@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sipforge/sipforge/invite"
+	"github.com/sipforge/sipforge-go/invite"
 )
 
 func TestTrickleInfoFragmentCarriesScopedCredentialsAndReverseMIDOrder(t *testing.T) {

@@ -11,10 +11,10 @@ import (
 	"hash"
 	"strconv"
 
-	"github.com/sipforge/sipforge/internal/requestfields"
-	"github.com/sipforge/sipforge/routing"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/internal/requestfields"
+	"github.com/sipforge/sipforge-go/routing"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 // ErrHopLimit indicates an incoming Max-Forwards value of zero.

@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge"
+	"github.com/sipforge/sipforge-go"
 )
 
 func TestTrickleCommitUsesTheLatestEvidenceInEachDirection(t *testing.T) {

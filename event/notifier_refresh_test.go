@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/event"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/event"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func TestNotifierStagesRefreshConfirmationUntilSuccessfulResponse(t *testing.T) {

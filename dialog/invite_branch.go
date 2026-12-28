@@ -1,9 +1,9 @@
 package dialog
 
 import (
-	"github.com/sipforge/sipforge/internal/requestfields"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/internal/requestfields"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 // InviteIdentity derives the Call-ID, client-oriented dialog tags and

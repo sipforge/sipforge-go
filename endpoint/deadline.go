@@ -4,7 +4,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/sipforge/sipforge/internal/scheduler"
+	"github.com/sipforge/sipforge-go/internal/scheduler"
 )
 
 // After schedules one callback on the endpoint's bounded timer scheduler.

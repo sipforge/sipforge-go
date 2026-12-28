@@ -12,7 +12,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 func observeRestartUDP(t *testing.T, e *Endpoint) <-chan udpIngressObservation {

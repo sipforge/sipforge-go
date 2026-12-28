@@ -6,8 +6,8 @@ package auth
 import (
 	"errors"
 
-	"github.com/sipforge/sipforge/internal/authrequest"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/internal/authrequest"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // ErrInvalidRequest indicates that the operation requires an editable SIP

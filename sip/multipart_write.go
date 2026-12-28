@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/sipforge/sipforge/internal/text"
+	"github.com/sipforge/sipforge-go/internal/text"
 )
 
 // RequiredCapacity returns a sufficient destination length for the multipart

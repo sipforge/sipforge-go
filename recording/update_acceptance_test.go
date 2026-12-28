@@ -13,10 +13,10 @@ import (
 	"time"
 
 	"github.com/pion/sdp/v3"
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/invite"
-	"github.com/sipforge/sipforge/recording"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/invite"
+	"github.com/sipforge/sipforge-go/recording"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 const recUpdateXML = `<?xml version="1.0" encoding="UTF-8"?><recording xmlns="urn:ietf:params:xml:ns:recording:1"><stream stream_id="YQ=="><label>track-a</label></stream><name>recording-update-xml-canary</name></recording>`

@@ -6,7 +6,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/sipforge/sipforge"
+	"github.com/sipforge/sipforge-go"
 	"go.opentelemetry.io/otel/trace"
 	uberzap "go.uber.org/zap"
 	"go.uber.org/zap/zapcore"

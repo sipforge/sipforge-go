@@ -7,7 +7,7 @@ import (
 	"net"
 	"net/netip"
 
-	"github.com/sipforge/sipforge/internal/logging"
+	"github.com/sipforge/sipforge-go/internal/logging"
 )
 
 type hostLookup func(context.Context, string, string) ([]netip.Addr, error)

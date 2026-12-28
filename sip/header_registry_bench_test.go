@@ -3,7 +3,7 @@ package sip_test
 import (
 	"testing"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func BenchmarkHeaderRegistry(b *testing.B) {

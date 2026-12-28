@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"strings"
 
-	"github.com/sipforge/sipforge/routing"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/routing"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // StrictRoute records the projected target and tail of a strict-route edit.

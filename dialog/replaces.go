@@ -5,10 +5,10 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/sipforge/sipforge/internal/framing"
-	"github.com/sipforge/sipforge/internal/text"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/internal/framing"
+	"github.com/sipforge/sipforge-go/internal/text"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 // ReplacementStatus returns a SIP rejection for an ineligible Replaces

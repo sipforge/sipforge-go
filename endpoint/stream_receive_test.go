@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	framehold "github.com/sipforge/sipforge/internal/frame"
-	"github.com/sipforge/sipforge/internal/socket"
-	"github.com/sipforge/sipforge/internal/transportreader"
-	"github.com/sipforge/sipforge/sip"
+	framehold "github.com/sipforge/sipforge-go/internal/frame"
+	"github.com/sipforge/sipforge-go/internal/socket"
+	"github.com/sipforge/sipforge-go/internal/transportreader"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func testStreamReaderOptions(t *testing.T, e *Endpoint, messageLimit int) transportreader.Options[*framehold.Storage] {

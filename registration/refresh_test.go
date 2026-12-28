@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge"
+	"github.com/sipforge/sipforge-go"
 )
 
 func TestRegistrationRefreshDelayMatchesLeadBounds(t *testing.T) {

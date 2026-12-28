@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/event"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/event"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func (f *liveSubscriberFixture) establish(t *testing.T, grant uint32, state string) *sip.Message {

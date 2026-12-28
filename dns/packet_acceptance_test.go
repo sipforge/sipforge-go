@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sipforge/sipforge/dns"
+	"github.com/sipforge/sipforge-go/dns"
 )
 
 func dnsWireHeader(id, flags, questions, answers, authorities, additionals uint16) []byte {

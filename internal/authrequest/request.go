@@ -2,7 +2,7 @@
 // messages and to the routing and retry state owned by the sender.
 package authrequest
 
-import "github.com/sipforge/sipforge/sip"
+import "github.com/sipforge/sipforge-go/sip"
 
 // Request wraps one editable message and its stale renewal count. Use Bind
 // to initialize it. The zero value contains no message. Serialize access to

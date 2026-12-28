@@ -1,8 +1,8 @@
 package presence
 
 import (
-	"github.com/sipforge/sipforge/event"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/event"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 const eventName = "presence"

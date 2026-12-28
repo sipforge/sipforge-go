@@ -9,8 +9,8 @@ import (
 	"testing"
 	"testing/synctest"
 
-	"github.com/sipforge/sipforge/routing"
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/routing"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 var (

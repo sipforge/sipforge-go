@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sipforge/sipforge/internal/lifetime"
+	"github.com/sipforge/sipforge-go/internal/lifetime"
 )
 
 // Entry is initially inactive and must not be copied after first use.

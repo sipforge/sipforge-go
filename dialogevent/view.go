@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/sipforge/sipforge/xmltree"
+	"github.com/sipforge/sipforge-go/xmltree"
 )
 
 // View holds application-accepted typed dialog state for one subscription

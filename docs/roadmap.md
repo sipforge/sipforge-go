@@ -283,3 +283,9 @@ preparing fields and snapshots, then cover missing transport, stateless,
 transaction and dialog decisions under [ADR 0003](adr/0003-structured-logging.md).
 Run tests, race tests, vet, build and lint for all three modules.
 See [Go-only coverage](coverage.md#go-only-cross-cutting-requirements) for status.
+
+## Go repository identity
+
+[rename-go-module](../openspec/changes/rename-go-module/) migrates the root and optional logging adapter module paths to
+`github.com/sipforge/sipforge-go`. The change is review-ready after local
+verification and independent review. The SIP handoff mapping is unchanged.

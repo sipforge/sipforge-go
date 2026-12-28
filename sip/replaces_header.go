@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/sipforge/sipforge/internal/text"
+	"github.com/sipforge/sipforge-go/internal/text"
 )
 
 // ReplacesValue identifies the dialog selected by a Replaces field. ToTag

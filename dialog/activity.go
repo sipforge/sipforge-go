@@ -1,6 +1,6 @@
 package dialog
 
-import "github.com/sipforge/sipforge/sip"
+import "github.com/sipforge/sipforge-go/sip"
 
 // Activity tracks the INVITE usage and initial request and fork admission
 // within a dialog branch. Its zero value is unused. The caller serializes

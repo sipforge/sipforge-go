@@ -11,9 +11,9 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/sipforge/sipforge/internal/scheduler"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/internal/scheduler"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 func TestLoopTransportTypeMetadataAndLookup(t *testing.T) {

@@ -3,7 +3,7 @@ package invite
 import (
 	"time"
 
-	"github.com/sipforge/sipforge"
+	"github.com/sipforge/sipforge-go"
 )
 
 // SetSessionTimerClockForTest installs a clock before using the service.

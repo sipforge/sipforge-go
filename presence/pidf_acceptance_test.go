@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge/presence"
-	"github.com/sipforge/sipforge/xmltree"
+	"github.com/sipforge/sipforge-go/presence"
+	"github.com/sipforge/sipforge-go/xmltree"
 )
 
 const (

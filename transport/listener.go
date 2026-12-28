@@ -1,8 +1,8 @@
 package transport
 
 import (
-	"github.com/sipforge/sipforge/internal/transportlistener"
-	"github.com/sipforge/sipforge/internal/transportpolicy"
+	"github.com/sipforge/sipforge-go/internal/transportlistener"
+	"github.com/sipforge/sipforge-go/internal/transportpolicy"
 )
 
 // ErrClosed indicates that the transport handle no longer permits work.

@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/sipforge/sipforge"
+	"github.com/sipforge/sipforge-go"
 )
 
 // Reserve marks one prepared REGISTER as the next eligible submission. It

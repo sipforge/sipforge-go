@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sipforge/sipforge/xmltree"
+	"github.com/sipforge/sipforge-go/xmltree"
 )
 
 func TestRPIDAddRichRollsBackBothNodesAtDocumentByteBound(t *testing.T) {

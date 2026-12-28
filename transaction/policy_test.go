@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 func TestDeriveKeyNormalizesServerIdentity(t *testing.T) {

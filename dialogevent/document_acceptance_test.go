@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sipforge/sipforge/dialogevent"
-	"github.com/sipforge/sipforge/xmltree"
+	"github.com/sipforge/sipforge-go/dialogevent"
+	"github.com/sipforge/sipforge-go/xmltree"
 )
 
 const dialogInfoNS = "urn:ietf:params:xml:ns:dialog-info"

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/sipforge/sipforge/internal/socket"
-	"github.com/sipforge/sipforge/internal/transportpolicy"
+	"github.com/sipforge/sipforge-go/internal/socket"
+	"github.com/sipforge/sipforge-go/internal/transportpolicy"
 )
 
 // ErrUnavailable indicates that a transport cannot perform the requested

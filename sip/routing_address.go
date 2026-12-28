@@ -6,7 +6,7 @@ import (
 	"math"
 	"slices"
 
-	"github.com/sipforge/sipforge/internal/text"
+	"github.com/sipforge/sipforge-go/internal/text"
 )
 
 // AddressHeader is the typed value of a From, To, Contact, Route or

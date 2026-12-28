@@ -7,8 +7,8 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/sipforge/sipforge/signaling"
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/signaling"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 func TestContextPreservesOwnedValuesAndRelaysCallerCause(t *testing.T) {

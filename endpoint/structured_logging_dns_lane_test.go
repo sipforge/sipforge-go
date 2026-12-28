@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge/dns"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/dns"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 type blockedNativeDNSLogSink struct {

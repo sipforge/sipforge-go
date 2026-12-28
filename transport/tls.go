@@ -4,8 +4,8 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 
-	"github.com/sipforge/sipforge/internal/socket"
-	"github.com/sipforge/sipforge/internal/transportpolicy"
+	"github.com/sipforge/sipforge-go/internal/socket"
+	"github.com/sipforge/sipforge-go/internal/transportpolicy"
 )
 
 // TLSOptions configures the version range and negotiation deadline. Zero

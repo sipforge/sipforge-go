@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/pion/sdp/v3"
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/invite"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/invite"
 )
 
 func TestInitialInviteRecordingMetadataOptIn(t *testing.T) {

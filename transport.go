@@ -1,8 +1,8 @@
 package sipforge
 
 import (
-	"github.com/sipforge/sipforge/endpoint"
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/endpoint"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 // TransportSendResult describes the local outcome of a submitted message.

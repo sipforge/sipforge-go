@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge/routing"
+	"github.com/sipforge/sipforge-go/routing"
 )
 
 type locationTestOutcome struct {

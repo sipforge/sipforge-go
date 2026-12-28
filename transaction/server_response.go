@@ -3,7 +3,7 @@ package transaction
 import (
 	"time"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // ServerResponseCallID validates a response's status, method, CSeq and

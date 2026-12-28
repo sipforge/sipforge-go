@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/sipforge/sipforge/dialog"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/dialog"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 // EnableReplaces advertises Replaces and enables structural admission on this

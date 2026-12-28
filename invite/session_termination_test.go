@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/invite"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/invite"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 var sessionLocalEnd = invite.Cause{Code: 603, Reason: "Application ended the call"}

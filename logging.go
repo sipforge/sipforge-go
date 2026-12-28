@@ -3,7 +3,7 @@ package sipforge
 import (
 	"time"
 
-	"github.com/sipforge/sipforge/endpoint"
+	"github.com/sipforge/sipforge-go/endpoint"
 )
 
 // LogLevel is the severity of a structured diagnostic event.

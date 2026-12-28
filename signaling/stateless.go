@@ -3,8 +3,8 @@ package signaling
 import (
 	"errors"
 
-	"github.com/sipforge/sipforge/routing"
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/routing"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 // DatagramLimit is the largest stateless request sent over UDP when the path

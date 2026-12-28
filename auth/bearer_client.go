@@ -1,6 +1,6 @@
 package auth
 
-import "github.com/sipforge/sipforge/sip"
+import "github.com/sipforge/sipforge-go/sip"
 
 // BearerCredential supplies the named parameters for the Bearer profile.
 // NewBearerClient copies these values. Keep them stable through construction.

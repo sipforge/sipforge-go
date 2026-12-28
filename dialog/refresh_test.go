@@ -3,8 +3,8 @@ package dialog_test
 import (
 	"testing"
 
-	"github.com/sipforge/sipforge/dialog"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/dialog"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func TestRefreshSetSelectsHighestEligibleSequenceAndTracksLocalGeneration(t *testing.T) {

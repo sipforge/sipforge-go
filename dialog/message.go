@@ -8,9 +8,9 @@ import (
 	"math"
 	"strconv"
 
-	"github.com/sipforge/sipforge/internal/requestfields"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/internal/requestfields"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 // ClientParty reads a typed or textual dialog party and clears an input tag.

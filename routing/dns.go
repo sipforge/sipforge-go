@@ -6,8 +6,8 @@ import (
 	"net/netip"
 	"sync"
 
-	"github.com/sipforge/sipforge/dns"
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/dns"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 // DNSResolver is the subset of [dns.Resolver] used for SIP location. Methods

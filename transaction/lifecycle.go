@@ -3,7 +3,7 @@ package transaction
 import (
 	"slices"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // State describes the observable phase of a registered or retained transaction.

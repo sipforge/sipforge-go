@@ -6,11 +6,11 @@ import (
 	"net"
 	"time"
 
-	framehold "github.com/sipforge/sipforge/internal/frame"
-	"github.com/sipforge/sipforge/internal/socket"
-	"github.com/sipforge/sipforge/internal/transportreader"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transport"
+	framehold "github.com/sipforge/sipforge-go/internal/frame"
+	"github.com/sipforge/sipforge-go/internal/socket"
+	"github.com/sipforge/sipforge-go/internal/transportreader"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 type incompleteStreamFrameError = transport.IncompleteFrameError

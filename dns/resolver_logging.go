@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/sipforge/sipforge/internal/logging"
+	"github.com/sipforge/sipforge-go/internal/logging"
 )
 
 func (r *Resolver) captureTrace(ctx context.Context, deferred *logging.Deferred) logging.TraceContext {

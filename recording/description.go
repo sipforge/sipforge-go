@@ -2,7 +2,7 @@ package recording
 
 import (
 	"github.com/pion/sdp/v3"
-	"github.com/sipforge/sipforge/internal/siprec"
+	"github.com/sipforge/sipforge-go/internal/siprec"
 )
 
 // ErrInvalidDescription identifies an SDP document that violates the

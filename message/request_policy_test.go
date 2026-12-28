@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/message"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/message"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func messagePolicyEndpoint(t *testing.T) *sipforge.Endpoint {

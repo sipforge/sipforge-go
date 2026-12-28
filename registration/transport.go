@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 // SetUDPTransport selects a live UDP socket on the client's endpoint for

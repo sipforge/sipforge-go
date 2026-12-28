@@ -3,8 +3,8 @@
 package transport
 
 import (
-	"github.com/sipforge/sipforge/internal/network"
-	"github.com/sipforge/sipforge/internal/text"
+	"github.com/sipforge/sipforge-go/internal/network"
+	"github.com/sipforge/sipforge-go/internal/text"
 )
 
 // AddressFamily identifies the IP address family of a network transport.

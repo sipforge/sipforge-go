@@ -22,7 +22,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 const sipTLSIdentity = "voice.sip.example.test"

@@ -7,8 +7,8 @@ import (
 	"strconv"
 
 	"github.com/pion/sdp/v3"
-	"github.com/sipforge/sipforge/internal/text"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/internal/text"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // ErrInvalidDescription indicates malformed or ambiguous session SDP.

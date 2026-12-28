@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 func TestReplacesLookupRetainedIdentityAndCaseCollision(t *testing.T) {

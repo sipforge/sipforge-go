@@ -3,10 +3,10 @@ package endpoint
 import (
 	"fmt"
 
-	"github.com/sipforge/sipforge/forwarding"
-	"github.com/sipforge/sipforge/internal/registrationbridge"
-	"github.com/sipforge/sipforge/routing"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/forwarding"
+	"github.com/sipforge/sipforge-go/internal/registrationbridge"
+	"github.com/sipforge/sipforge-go/routing"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 var (

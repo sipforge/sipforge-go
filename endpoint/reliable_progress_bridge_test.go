@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func TestExtensionCapabilityAtomicAndIdempotent(t *testing.T) {

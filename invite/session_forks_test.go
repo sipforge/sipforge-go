@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/invite"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/invite"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func sessionForkResponse(t *testing.T, events <-chan invite.StateEvent, from, to invite.State, tag string) invite.StateEvent {

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/xmltree"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/xmltree"
 )
 
 // TupleStatus carries the character values of a PIDF tuple's ID and contact

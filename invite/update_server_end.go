@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/sipforge/sipforge"
+	"github.com/sipforge/sipforge-go"
 )
 
 func (r *sessionRecord) startServerUpdateDeadlineLocked(update *serverUpdate) {

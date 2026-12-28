@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"unicode/utf8"
 
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/xmltree"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/xmltree"
 )
 
 // BuildBody composes an owned application/dialog-info+xml body from data.

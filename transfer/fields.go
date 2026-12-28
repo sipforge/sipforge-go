@@ -7,9 +7,9 @@ import (
 	"errors"
 	"io"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/internal/framing"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/internal/framing"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 var errReferTo = errors.New("REFER requires a single valid Refer-To URI")

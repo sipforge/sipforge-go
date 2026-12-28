@@ -5,11 +5,11 @@ import (
 	"net/netip"
 	"strconv"
 
-	"github.com/sipforge/sipforge/internal/requestfields"
-	"github.com/sipforge/sipforge/routing"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/internal/requestfields"
+	"github.com/sipforge/sipforge-go/routing"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 // WriteRequestVia replaces the top Via with the selected transport's

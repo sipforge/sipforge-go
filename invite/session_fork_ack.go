@@ -6,8 +6,8 @@ import (
 	"sync"
 
 	"github.com/pion/sdp/v3"
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // The session mutex protects each fork while its attempt is attached. The

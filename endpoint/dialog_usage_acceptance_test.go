@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func dialogUsageWireRequest(peer inviteClientTestPeer, key DialogKey, method, branch string, cseq uint32) []byte {

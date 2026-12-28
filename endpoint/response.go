@@ -11,7 +11,7 @@ import (
 	"hash"
 	"net/netip"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // NewResponse prepares an owned, editable response to a received request.

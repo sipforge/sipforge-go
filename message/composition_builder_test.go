@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/xmltree"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/xmltree"
 )
 
 func TestCompositionBuilderPreservesFieldOrderAndText(t *testing.T) {

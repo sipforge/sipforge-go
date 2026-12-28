@@ -3,10 +3,10 @@ package auth
 import (
 	"errors"
 
-	"github.com/sipforge/sipforge/internal/authrequest"
-	"github.com/sipforge/sipforge/internal/requestfields"
-	"github.com/sipforge/sipforge/internal/text"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/internal/authrequest"
+	"github.com/sipforge/sipforge-go/internal/requestfields"
+	"github.com/sipforge/sipforge-go/internal/text"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // ErrDigestUnsupportedScheme indicates that the applicable challenge offers

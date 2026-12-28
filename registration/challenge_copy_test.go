@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/sipforge/sipforge"
+	"github.com/sipforge/sipforge-go"
 )
 
 func TestRegistrationChallengeCopySurvivesWrapperOverwrite(t *testing.T) {

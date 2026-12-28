@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/sipforge/sipforge"
+	"github.com/sipforge/sipforge-go"
 )
 
 func cancelSubscriberTimer(slot **subscriberTimer) {

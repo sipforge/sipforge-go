@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func requireDialogRemoteCapability(t *testing.T, d *Dialog, kind sip.HeaderType, value string, want CapabilitySupport) {

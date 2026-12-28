@@ -3,6 +3,6 @@
 // service limits, module dispatch and diagnostics. Close the endpoint to
 // retire its services and join owned work.
 //
-// The root github.com/sipforge/sipforge package exposes the endpoint entry
+// The root github.com/sipforge/sipforge-go package exposes the endpoint entry
 // points and types for applications that use the root import path.
 package endpoint

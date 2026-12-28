@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/pion/sdp/v3"
-	"github.com/sipforge/sipforge/invite"
+	"github.com/sipforge/sipforge-go/invite"
 )
 
 func TestICEPrepareMixedAnswerValidatesDefaultsBeforePromotion(t *testing.T) {

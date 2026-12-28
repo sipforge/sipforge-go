@@ -5,9 +5,9 @@ import (
 	"net/netip"
 	"time"
 
-	"github.com/sipforge/sipforge/internal/registrationbridge"
-	"github.com/sipforge/sipforge/internal/scheduler"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/internal/registrationbridge"
+	"github.com/sipforge/sipforge-go/internal/scheduler"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // RegistrationPort is the endpoint capability for registration scheduler entries,

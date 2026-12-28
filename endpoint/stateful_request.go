@@ -10,11 +10,11 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/sipforge/sipforge/internal/lifetime"
-	"github.com/sipforge/sipforge/internal/registrationbridge"
-	"github.com/sipforge/sipforge/signaling"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/internal/lifetime"
+	"github.com/sipforge/sipforge-go/internal/registrationbridge"
+	"github.com/sipforge/sipforge-go/signaling"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 // StatefulRequestOptions configures an ordinary stateful request.

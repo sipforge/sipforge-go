@@ -3,8 +3,8 @@ package endpoint
 import (
 	"context"
 
-	"github.com/sipforge/sipforge/internal/logging"
-	"github.com/sipforge/sipforge/routing"
+	"github.com/sipforge/sipforge-go/internal/logging"
+	"github.com/sipforge/sipforge-go/routing"
 )
 
 var (

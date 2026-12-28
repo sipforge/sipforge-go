@@ -5,8 +5,8 @@ import (
 	"io"
 	"testing"
 
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 func TestFrameScannerFindsIncrementalExtent(t *testing.T) {

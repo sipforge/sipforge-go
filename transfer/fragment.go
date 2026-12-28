@@ -7,7 +7,7 @@ import (
 	"io"
 	"slices"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // MediaType is the representation carried by implicit REFER notifications.

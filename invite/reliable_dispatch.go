@@ -3,7 +3,7 @@ package invite
 import (
 	"context"
 
-	"github.com/sipforge/sipforge"
+	"github.com/sipforge/sipforge-go"
 )
 
 func (s *Service) receiveSessionRequest(in *sipforge.ReceiveContext) bool {

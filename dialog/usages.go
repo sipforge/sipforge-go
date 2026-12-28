@@ -3,7 +3,7 @@ package dialog
 import (
 	"slices"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // UsageOptions supplies the receive and transaction callbacks of a

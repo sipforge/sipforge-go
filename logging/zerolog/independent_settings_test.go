@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	upstream "github.com/rs/zerolog"
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/logging/zerolog"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/logging/zerolog"
 )
 
 func TestAdapterIgnoresUpstreamGlobalLevelAndFieldNames(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"net/netip"
 	"time"
 
-	"github.com/sipforge/sipforge/internal/socket"
+	"github.com/sipforge/sipforge-go/internal/socket"
 )
 
 // Options configures the version range and negotiation deadline. Zero

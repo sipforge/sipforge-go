@@ -8,7 +8,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/sipforge/sipforge/xmltree"
+	"github.com/sipforge/sipforge-go/xmltree"
 )
 
 // ParseComposition reads one counted UTF-8 XML 1.0 indication. The parsed

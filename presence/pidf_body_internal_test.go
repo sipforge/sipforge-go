@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge/xmltree"
+	"github.com/sipforge/sipforge-go/xmltree"
 )
 
 func TestPIDFBodySnapshotsEntriesBeforeCallingClock(t *testing.T) {

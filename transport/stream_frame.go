@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"io"
 
-	"github.com/sipforge/sipforge/internal/framing"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/internal/framing"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // FrameScanner finds SIP message boundaries in a byte stream. It keeps only

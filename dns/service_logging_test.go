@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge/dns"
-	"github.com/sipforge/sipforge/internal/logging"
+	"github.com/sipforge/sipforge-go/dns"
+	"github.com/sipforge/sipforge-go/internal/logging"
 )
 
 func TestDNSServiceLoggingKeepsAggregateTraceAndPrivateNames(t *testing.T) {

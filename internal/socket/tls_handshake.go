@@ -9,7 +9,7 @@ import (
 	"reflect"
 	"sync/atomic"
 
-	"github.com/sipforge/sipforge/internal/logging"
+	"github.com/sipforge/sipforge-go/internal/logging"
 )
 
 // TLSHandshakes establishes authenticated streams owned by an I/O service.

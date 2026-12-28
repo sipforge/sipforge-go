@@ -4,9 +4,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/sipforge/sipforge/dialog"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/dialog"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 func TestKeyFromMessagePreservesInboundIdentity(t *testing.T) {

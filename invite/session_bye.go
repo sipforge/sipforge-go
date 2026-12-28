@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // These fields are protected by the session mutex. The established reference

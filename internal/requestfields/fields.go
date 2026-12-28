@@ -11,7 +11,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // ErrInvalidHeader classifies a missing, ambiguous or invalid request header.

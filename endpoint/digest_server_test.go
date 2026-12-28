@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge/auth"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/auth"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 const (

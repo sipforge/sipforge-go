@@ -1,9 +1,9 @@
 package endpoint
 
 import (
-	"github.com/sipforge/sipforge/internal/socket"
-	"github.com/sipforge/sipforge/internal/transportpolicy"
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/internal/socket"
+	"github.com/sipforge/sipforge-go/internal/transportpolicy"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 // TLSOptions configures the version range and negotiation deadline.

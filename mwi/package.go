@@ -2,7 +2,7 @@
 // application-owned notification content.
 package mwi
 
-import "github.com/sipforge/sipforge/event"
+import "github.com/sipforge/sipforge-go/event"
 
 const (
 	// MediaType is the RFC 3842 message-summary media type.

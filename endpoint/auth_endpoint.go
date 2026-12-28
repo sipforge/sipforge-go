@@ -3,9 +3,9 @@ package endpoint
 import (
 	"errors"
 
-	"github.com/sipforge/sipforge/auth"
-	"github.com/sipforge/sipforge/internal/authrequest"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/auth"
+	"github.com/sipforge/sipforge-go/internal/authrequest"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // The endpoint Digest adapter uses the algorithm and credential contracts

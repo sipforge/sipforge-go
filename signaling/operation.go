@@ -7,8 +7,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/sipforge/sipforge/internal/network"
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go/internal/network"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 // Context borrows a caller's values and captured deadline while the embedded

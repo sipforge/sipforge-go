@@ -20,8 +20,8 @@ Provide two independent nested modules:
 
 | Module | Implementation | Observability dependencies |
 | --- | --- | --- |
-| `github.com/sipforge/sipforge/logging/zap` | Zap JSON adapter | Zap and OpenTelemetry Trace API |
-| `github.com/sipforge/sipforge/logging/zerolog` | Zerolog JSON adapter | Zerolog and OpenTelemetry Trace API |
+| `github.com/sipforge/sipforge-go/logging/zap` | Zap JSON adapter | Zap and OpenTelemetry Trace API |
+| `github.com/sipforge/sipforge-go/logging/zerolog` | Zerolog JSON adapter | Zerolog and OpenTelemetry Trace API |
 
 The root module imports neither adapter nor OpenTelemetry. Its `go.mod` and `go.sum` contain no Zap, Zerolog or `go.opentelemetry.io/*` requirements. An application explicitly imports the selected adapter and passes its backend to `NewEndpoint`. An application importing both adapters deliberately includes both logger graphs; each endpoint still selects one backend.
 

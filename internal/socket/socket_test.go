@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge/internal/socket"
+	"github.com/sipforge/sipforge-go/internal/socket"
 )
 
 const socketTestTimeout = 3 * time.Second

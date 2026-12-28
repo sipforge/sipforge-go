@@ -5,9 +5,9 @@ import (
 	"errors"
 	"time"
 
-	"github.com/sipforge/sipforge/internal/lifetime"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/internal/lifetime"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 // ErrInviteCancelled identifies a local INVITE retirement after a sent

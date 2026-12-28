@@ -6,7 +6,7 @@ import (
 	"net"
 	"testing"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 const dialogServerRegressionURI = "sip:service@example.test"

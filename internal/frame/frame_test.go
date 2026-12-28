@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge/internal/frame"
-	"github.com/sipforge/sipforge/internal/lifetime"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/internal/frame"
+	"github.com/sipforge/sipforge-go/internal/lifetime"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func TestSharedStorageAccountsForEveryHoldAndOneBacking(t *testing.T) {

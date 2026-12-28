@@ -3,15 +3,15 @@ package sipforge_test
 import (
 	"fmt"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/auth"
-	"github.com/sipforge/sipforge/dialog"
-	"github.com/sipforge/sipforge/endpoint"
-	"github.com/sipforge/sipforge/registration"
-	"github.com/sipforge/sipforge/routing"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
-	"github.com/sipforge/sipforge/transport"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/auth"
+	"github.com/sipforge/sipforge-go/dialog"
+	"github.com/sipforge/sipforge-go/endpoint"
+	"github.com/sipforge/sipforge-go/registration"
+	"github.com/sipforge/sipforge-go/routing"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
+	"github.com/sipforge/sipforge-go/transport"
 )
 
 // Constructors, handles and snapshots can cross package boundaries without

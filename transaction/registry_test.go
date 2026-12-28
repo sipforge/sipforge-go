@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 func TestRegistrySeparatesWireAndMergedLookup(t *testing.T) {

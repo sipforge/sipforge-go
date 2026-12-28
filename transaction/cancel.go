@@ -6,9 +6,9 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/sipforge/sipforge/internal/requestfields"
-	"github.com/sipforge/sipforge/internal/requestline"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/internal/requestfields"
+	"github.com/sipforge/sipforge-go/internal/requestline"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 // BuildInviteCancel constructs an owned CANCEL from the original wire INVITE.

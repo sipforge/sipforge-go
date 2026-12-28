@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sipforge/sipforge/invite"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/invite"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func TestTrickleReinvite491RetryKeepsSubmittedWillingness(t *testing.T) {

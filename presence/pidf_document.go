@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/sipforge/sipforge/xmltree"
+	"github.com/sipforge/sipforge-go/xmltree"
 )
 
 const (

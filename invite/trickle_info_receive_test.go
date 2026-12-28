@@ -7,9 +7,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/invite"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/invite"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func requireTrickleEvent(t *testing.T, event invite.TrickleEvent, key sipforge.DialogKey, mid, ufrag, pwd string, candidates ...string) {

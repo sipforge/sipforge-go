@@ -1,6 +1,6 @@
 package endpoint
 
-import "github.com/sipforge/sipforge/sip"
+import "github.com/sipforge/sipforge-go/sip"
 
 // EnableSIPREC advertises SIP recording support on this endpoint. Recording
 // verification and session creation remain explicit application actions.

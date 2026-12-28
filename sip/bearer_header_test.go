@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 func requireBearerField(t *testing.T, header sip.Header, kind sip.HeaderType, want sip.BearerField) {

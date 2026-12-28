@@ -3,7 +3,7 @@ package dialog
 import (
 	"cmp"
 
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 // Sequences owns a dialog's local send reservation and the target-refresh

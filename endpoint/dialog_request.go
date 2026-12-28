@@ -9,10 +9,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sipforge/sipforge/dialog"
-	"github.com/sipforge/sipforge/internal/lifetime"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transaction"
+	"github.com/sipforge/sipforge-go/dialog"
+	"github.com/sipforge/sipforge-go/internal/lifetime"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transaction"
 )
 
 // DialogRequestOptions optionally selects a CSeq for preparation. Stateful

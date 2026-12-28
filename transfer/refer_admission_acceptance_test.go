@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/sipforge/sipforge"
-	"github.com/sipforge/sipforge/sip"
-	"github.com/sipforge/sipforge/transfer"
+	"github.com/sipforge/sipforge-go"
+	"github.com/sipforge/sipforge-go/sip"
+	"github.com/sipforge/sipforge-go/transfer"
 )
 
 func (p *referWirePeer) inboundTransfer(t *testing.T, method, id string, seq int, to, fields, body string) {

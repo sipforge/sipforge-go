@@ -16,7 +16,7 @@ The application owns account and authorization policy, routing decisions beyond 
 
 ## Module and package boundaries
 
-Propose a single module `github.com/sipforge/sipforge` from the configured GitHub origin. Start with pure Go and the standard library.
+The Go implementation uses the root module `github.com/sipforge/sipforge-go`. The optional Zap and Zerolog logging adapters have their own nested modules under `logging/zap` and `logging/zerolog`. The root package is named `sipforge`.
 
 ### Go compatibility
 
@@ -270,7 +270,7 @@ The [change 17 experiment](roadmap.md#dispatch-experiment) checks throughput, is
 Change 78 adds `Config.Logging` with a selected `LoggingBackend`, minimum `LogLevel` and caller-owned `io.Writer`. Its zero value is silent and constructs no sink or worker. The application imports either `logging/zap` or `logging/zerolog` and supplies that adapter's `Backend()` explicitly. A configured backend requires an output; invalid levels and adapter construction failures reject `NewEndpoint` before services start. Backend and level remain fixed for the endpoint lifetime.
 
 ```go
-import loggingzap "github.com/sipforge/sipforge/logging/zap"
+import loggingzap "github.com/sipforge/sipforge-go/logging/zap"
 
 cfg.Logging = sipforge.LoggingConfig{
     Backend: loggingzap.Backend(),

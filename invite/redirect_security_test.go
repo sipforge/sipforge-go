@@ -3,7 +3,7 @@ package invite
 import (
 	"testing"
 
-	"github.com/sipforge/sipforge"
+	"github.com/sipforge/sipforge-go"
 )
 
 func TestRedirectTLSForTargetKeepsOnlyMatchingPolicy(t *testing.T) {

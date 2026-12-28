@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/sipforge/sipforge/internal/milenage"
-	"github.com/sipforge/sipforge/sip"
+	"github.com/sipforge/sipforge-go/internal/milenage"
+	"github.com/sipforge/sipforge-go/sip"
 )
 
 type akaNetworkToken struct {

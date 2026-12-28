@@ -1,4 +1,4 @@
-module github.com/sipforge/sipforge
+module github.com/sipforge/sipforge-go
 
 go 1.25.0
 
