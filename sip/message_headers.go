@@ -209,6 +209,12 @@ func (m *Message) AppendHeader(header Header) error {
 	if header.kind == messageHeaderInvalid {
 		return errors.New("cannot append an invalid SIP header")
 	}
+	if cap(m.envelope.rows) == 2 && len(m.envelope.rows) == 2 {
+		// Common SIP messages need five to seven identity and routing rows.
+		// Grow past four once the first two rows are full, keeping small
+		// messages inexpensive.
+		m.envelope.rows = slices.Grow(m.envelope.rows, 6)
+	}
 	m.envelope.rows = append(m.envelope.rows, messageHeader(header).clone())
 	if m.routeRewrite != nil && isRequestRoute(messageHeader(header)) {
 		m.routeRewrite = nil

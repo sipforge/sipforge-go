@@ -1,6 +1,7 @@
 package socket
 
 import (
+	"container/list"
 	"context"
 	"errors"
 	"fmt"
@@ -91,12 +92,13 @@ const (
 )
 
 type ioOccurrence struct {
-	reg    *Registration
-	op     *Operation
-	lane   ioLane
-	charge int
-	ctx    context.Context
-	cancel context.CancelCauseFunc
+	reg         *Registration
+	op          *Operation
+	lane        ioLane
+	preparedUDP bool
+	charge      int
+	ctx         context.Context
+	cancel      context.CancelCauseFunc
 
 	// The service lock protects cancellation and dispatch ownership.
 	cancelReason error
@@ -140,6 +142,7 @@ type Registration struct {
 	udpReaders     bool
 	udpQuiesce     udpQuiesceState
 	lanes          [ioLaneCount]*ioOccurrence
+	preparedWrites list.List // Independently charged UDP waiters in admission order.
 	operations     int
 	callbacks      int
 	closing        bool
@@ -295,6 +298,18 @@ func (r *Registration) admit(occ *ioOccurrence, active bool) error {
 	s := r.service
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if err := r.checkAdmissionLocked(occ, active); err != nil {
+		return err
+	}
+	if err := r.chargeOccurrenceLocked(occ); err != nil {
+		return err
+	}
+	r.lanes[occ.lane] = occ
+	return nil
+}
+
+func (r *Registration) checkAdmissionLocked(occ *ioOccurrence, active bool) error {
+	s := r.service
 	if s.closing || r.closing || r.udpQuiesce != udpRunning {
 		return net.ErrClosed
 	}
@@ -307,13 +322,19 @@ func (r *Registration) admit(occ *ioOccurrence, active bool) error {
 	if s.operations >= s.limits.Operations || occ.charge > s.limits.Bytes-s.bytes {
 		return fmt.Errorf("I/O service operation capacity exhausted: %w", ErrIOCapacity)
 	}
-	if r.lanes[occ.lane] != nil {
+	// Only independent prepared writes may wait behind one another. Generic
+	// operations can keep their lane while waiting for a serialized callback.
+	if occupied := r.lanes[occ.lane]; occupied != nil && (!occ.preparedUDP || !occupied.preparedUDP) {
 		return fmt.Errorf("I/O direction is already occupied: %w", ErrIOCapacity)
 	}
+	return nil
+}
+
+func (r *Registration) chargeOccurrenceLocked(occ *ioOccurrence) error {
+	s := r.service
 	if occ.op != nil && !occ.op.active.CompareAndSwap(nil, occ) {
 		return errors.New("I/O operation is already pending")
 	}
-	r.lanes[occ.lane] = occ
 	r.operations++
 	s.operations++
 	s.bytes += occ.charge
@@ -418,7 +439,7 @@ func (occ *ioOccurrence) claim(callback bool) error {
 	}
 	cause := occ.cancellationLocked()
 	occ.claimed = true
-	r.lanes[occ.lane] = nil
+	r.releaseLaneLocked(occ.lane)
 	if callback {
 		occ.callback = true
 		r.callbacks++
@@ -449,7 +470,7 @@ func (occ *ioOccurrence) release() {
 		r.ready.Broadcast()
 	}
 	if r.lanes[occ.lane] == occ {
-		r.lanes[occ.lane] = nil
+		r.releaseLaneLocked(occ.lane)
 	}
 	r.operations--
 	s.operations--
@@ -497,6 +518,7 @@ func (r *Registration) closeSocketForRetirement() ([ioLaneCount]ioCancellation, 
 		return cancels, r.closeErr
 	}
 	r.closing = true
+	r.stopPreparedWritesLocked()
 	for lane, occ := range r.lanes {
 		if occ != nil {
 			occ.cancelReason = occ.cancellationLocked()
@@ -561,6 +583,7 @@ func (s *IOService) Close() error {
 	s.closing = true
 	registrations := make([]*Registration, 0, len(s.registrations))
 	for _, r := range s.registrations {
+		r.stopPreparedWritesLocked()
 		registrations = append(registrations, r)
 	}
 	s.mu.Unlock()

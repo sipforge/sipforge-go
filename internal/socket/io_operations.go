@@ -74,10 +74,12 @@ func (r *Registration) WriteUDP(ctx context.Context, op *Operation, mode IOMode,
 	})
 }
 
-// WriteUDPPrepared reserves the UDP write lane and byte charge, then calls the
-// internal commit function outside the service lock. A commit error rejects
-// the operation. After a successful commit, the returned result reports the
-// admitted socket outcome, including any subsequent error with its count.
+// WriteUDPPrepared reserves an operation and its byte charge, waiting for the
+// exclusive UDP write lane behind another prepared write if necessary.
+// The internal commit function runs outside the service lock. Cancellation
+// during the wait or a commit error rejects the operation. After a successful
+// commit, the returned result reports the admitted socket outcome, including
+// any subsequent error with its count.
 func (r *Registration) WriteUDPPrepared(ctx context.Context, payload []byte, peer netip.AddrPort, commit func() error) (IOResult, error) {
 	if r == nil || r.udp == nil || commit == nil {
 		return IOResult{}, errors.New("prepared UDP write requires a UDP registration and commit function")
@@ -86,7 +88,7 @@ func (r *Registration) WriteUDPPrepared(ctx context.Context, payload []byte, pee
 	if err != nil {
 		return IOResult{}, err
 	}
-	occ, err := r.reserve(ctx, new(Operation), ioWrite, len(payload))
+	occ, err := r.reservePreparedUDP(ctx, len(payload))
 	if err != nil {
 		return IOResult{}, err
 	}
@@ -97,11 +99,10 @@ func (r *Registration) WriteUDPPrepared(ctx context.Context, payload []byte, pee
 			occ.release()
 		}
 	}()
-	if cause := context.Cause(occ.ctx); cause != nil {
-		return IOResult{}, cause
-	}
-	if r.retiring() {
-		return IOResult{}, net.ErrClosed
+	// The lane owner's last socket-side admission check precedes the commit.
+	// The endpoint commit checks its own generation and caller cancellation.
+	if err := occ.preparedWriteError(); err != nil {
+		return IOResult{}, err
 	}
 	if err := commit(); err != nil {
 		return IOResult{}, err

@@ -50,7 +50,7 @@ func (e *Endpoint) newServerDialog(in *ReceiveContext, tx *transactionRecord, op
 	if err != nil {
 		return nil, errors.Join(ErrInvalidDialog, err)
 	}
-	fields, err := collectResponseFields(request, false)
+	fields, err := collectResponseFields(request)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrInvalidDialog, err)
 	}
@@ -58,7 +58,7 @@ func (e *Endpoint) newServerDialog(in *ReceiveContext, tx *transactionRecord, op
 		inviteKey.CallID != tx.Identity.Merge.CallID {
 		return nil, ErrInvalidDialog
 	}
-	local := fields.rows[fields.toIndex]
+	local := fields.to
 	localURI, err := dialog.AddressURI(local)
 	if err != nil {
 		return nil, err

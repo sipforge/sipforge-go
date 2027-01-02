@@ -480,6 +480,14 @@ Endpoint-local modules load then start. Receive hooks run in priority and regist
 
 Use Go listeners, connections and datagrams behind the transport boundary. Pass `netip.AddrPort` by value without socket address sizes or caller-managed output slots. Keep native options, registration identities and operation storage internal. Exclude standalone unbound handles, would-block probes, synthetic completion posting and backend-specific timing from the portable API. Reject truncated datagrams before SIP dispatch. Keep any disabled-IPv6 parser policy independent of platform lookup capability.
 
+Independent prepared UDP sends reserve existing socket operation and byte
+budgets before waiting for the registration write slot. The oldest prepared
+waiter receives the slot after the previous write clears its deadline. Caller
+ownership transfers only after the endpoint commit validates the live binding
+and cancellation. Quiesce and retirement wake waiting work and join its
+reservations. The ordinary socket operation and active socket lane policies
+retain their immediate occupied-direction refusal.
+
 The endpoint owns TLS deadlines and cancellation. Accept only settings supported by the selected backend. Reject unsupported policy requests explicitly. Distinguish configured versions, negotiated values, verification details and application veto.
 
 The outgoing Go TLS profile requires a trusted certificate chain and a matching DNS or IP subject alternative name before releasing a stream. Trust roots, reference identity, SNI, local credentials, server client-certificate requirements and an additional verification callback are configurable. The callback can veto before local establishment. A trust or identity failure produces terminal diagnostics. This profile replaces the disabled enforcement defaults and reporting-only establishment in secure sockets 2, 12 and 15 and the corresponding SIP transport 46 case. [RFC 9525 §6.6](https://www.rfc-editor.org/rfc/rfc9525.html#section-6.6) describes automated client handling of identity failures.
@@ -502,7 +510,7 @@ WebSocket responses use the original receiving connection. The endpoint
 keeps observed socket addresses independent of the WebSocket authority
 used for HTTP and TLS verification. The existing Go handoff requirements
 remain applicable to their respective transport profiles. See the
-[approved design and handoff mapping](../openspec/changes/add-sip-websocket-transport/design.md).
+[approved design and handoff mapping](../openspec/changes/archive/2027-01-02-add-sip-websocket-transport/design.md).
 
 ### Name resolution
 

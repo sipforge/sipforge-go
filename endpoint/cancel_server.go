@@ -127,11 +127,11 @@ func (e *Endpoint) respondToCancel(ctx context.Context, in *ReceiveContext, opti
 	if err != nil {
 		return zero, false, err
 	}
-	fields, err := collectResponseFields(in.message, false)
+	fields, err := collectResponseFields(in.message)
 	if err != nil {
 		return zero, false, err
 	}
-	to := fields.rows[fields.toIndex]
+	to := fields.to
 	fields.method, _ = sip.BorrowMethod([]byte("INVITE"))
 	fallback := e.responseTag(fields)
 
