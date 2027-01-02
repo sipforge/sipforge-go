@@ -3,7 +3,7 @@ module github.com/sipforge/sipforge-go/logging/zap
 go 1.26.0
 
 require (
-	github.com/sipforge/sipforge-go v0.1.0-rc.1
+	github.com/sipforge/sipforge-go v0.1.0-rc.2
 	go.opentelemetry.io/otel/trace v1.15.0
 	go.uber.org/zap v1.27.0
 )

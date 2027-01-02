@@ -14,21 +14,20 @@ The Go module is `github.com/sipforge/sipforge-go`. Its root package is
 
 ## Installation
 
-Use Go 1.26.0 or later to build the development branch. The first published
-release candidate, `v0.1.0-rc.1`, requires Go 1.25.0 or later and is
-intended for application integration and interoperability testing. The API
-may change before v1.0.0.
+Use Go 1.26.0 or later. Release candidate `v0.1.0-rc.2` is intended for
+application integration and interoperability testing. The API may change
+before v1.0.0.
 
 ```sh
-go get github.com/sipforge/sipforge-go@v0.1.0-rc.1
+go get github.com/sipforge/sipforge-go@v0.1.0-rc.2
 ```
 
 Optional structured logging adapters are independently distributed Go modules.
 Install the adapter your application uses:
 
 ```sh
-go get github.com/sipforge/sipforge-go/logging/zap@v0.1.0-rc.1
-go get github.com/sipforge/sipforge-go/logging/zerolog@v0.1.0-rc.1
+go get github.com/sipforge/sipforge-go/logging/zap@v0.1.0-rc.2
+go get github.com/sipforge/sipforge-go/logging/zerolog@v0.1.0-rc.2
 ```
 
 If `go get` reports that the already downloaded core module does not contain
@@ -36,8 +35,8 @@ an adapter package, download the adapter module explicitly and retry its
 `go get` command. For example:
 
 ```sh
-go mod download github.com/sipforge/sipforge-go/logging/zap@v0.1.0-rc.1
-go get github.com/sipforge/sipforge-go/logging/zap@v0.1.0-rc.1
+go mod download github.com/sipforge/sipforge-go/logging/zap@v0.1.0-rc.2
+go get github.com/sipforge/sipforge-go/logging/zap@v0.1.0-rc.2
 ```
 
 See the [changelog](CHANGELOG.md) and [GitHub releases](https://github.com/sipforge/sipforge-go/releases)
