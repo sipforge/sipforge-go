@@ -56,7 +56,7 @@ func (e *Endpoint) newServerNotifierDialog(in *ReceiveContext, tx *transactionRe
 	if err != nil || key.LocalTag != "" {
 		return nil, errors.Join(ErrInvalidDialog, err)
 	}
-	fields, err := collectResponseFields(request, false)
+	fields, err := collectResponseFields(request)
 	if err != nil {
 		return nil, errors.Join(ErrInvalidDialog, err)
 	}
@@ -68,7 +68,7 @@ func (e *Endpoint) newServerNotifierDialog(in *ReceiveContext, tx *transactionRe
 		key.CallID != tx.Identity.Merge.CallID || key.RemoteTag != tx.server.notifierFromTag {
 		return nil, ErrInvalidDialog
 	}
-	info, recordRoute, err := dialog.ProjectNotifierRequest(request, fields.rows[fields.toIndex], options.Contact, options.ContactText)
+	info, recordRoute, err := dialog.ProjectNotifierRequest(request, fields.to, options.Contact, options.ContactText)
 	if err != nil {
 		return nil, err
 	}

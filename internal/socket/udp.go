@@ -198,6 +198,7 @@ func (r *Registration) QuiesceUDP() error {
 		return errors.New("UDP registration is already quiescing")
 	}
 	r.udpQuiesce = udpQuiescing
+	r.stopPreparedWritesLocked()
 	var write ioCancellation
 	if occ := r.lanes[ioWrite]; occ != nil && occ.cancellationLocked() == nil {
 		occ.cancelReason = context.Canceled

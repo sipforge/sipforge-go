@@ -3,6 +3,7 @@ package sip
 import (
 	"bytes"
 	"errors"
+	"math"
 	"slices"
 	"unicode/utf8"
 
@@ -143,8 +144,19 @@ func borrowMessageHeaderValue(name, value []byte) (messageHeader, error) {
 }
 
 func (h messageHeader) clone() messageHeader {
-	h.name = slices.Clip(bytes.Clone(h.name))
-	h.value = slices.Clip(bytes.Clone(h.value))
+	if len(h.name) != 0 && len(h.value) != 0 && len(h.name) <= math.MaxInt-len(h.value) {
+		// Keep the two spans disjoint with no capacity into the adjacent field.
+		nameSize := len(h.name)
+		owned := make([]byte, nameSize+len(h.value))
+		copy(owned, h.name)
+		copy(owned[nameSize:], h.value)
+		h.name = owned[:nameSize:nameSize]
+		h.value = owned[nameSize:]
+	} else {
+		// Preserve nil and empty slices and avoid combined-length overflow.
+		h.name = slices.Clip(bytes.Clone(h.name))
+		h.value = slices.Clip(bytes.Clone(h.value))
+	}
 	h.routing = h.routing.clone(h.kind)
 	h.entity = h.entity.clone()
 	if h.digest != nil {

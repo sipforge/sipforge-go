@@ -161,7 +161,7 @@ binary SIP messages. A structured reply uses the connection that
 received its request. For a raw reply pass that connection explicitly.
 An application can retain an incoming transport to send a new request
 back to the browser. Release the handle when finished and handle
-disconnection as a transport failure. See the [RFC 7118 design](openspec/changes/add-sip-websocket-transport/design.md)
+disconnection as a transport failure. See the [RFC 7118 design](openspec/changes/archive/2027-01-02-add-sip-websocket-transport/design.md)
 and [third-party notices](THIRD_PARTY_NOTICES.md).
 
 
@@ -710,5 +710,6 @@ optional XML declaration.
 - [Handoff specifications](handoff/README.md)
 - [Requirement coverage](docs/coverage.md)
 - [Implementation progress](docs/progress.md)
+- [Local performance investigation and load harness](docs/performance.md)
 - [Engineering instructions](AGENTS.md)
 - [Release procedure](docs/releasing.md)

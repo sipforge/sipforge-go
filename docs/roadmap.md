@@ -294,4 +294,30 @@ approval. The SIP handoff mapping is unchanged.
 
 | ID | Change | Needs | Scope and acceptance | Status |
 | --- | --- | --- | --- | --- |
-| 104 | [add-sip-websocket-transport](../openspec/changes/add-sip-websocket-transport/) | 103 | [RFC 7118 client and server](coverage.md#sip-websocket-extension). Verify transport selection, message boundaries, authentication, directed replies and shutdown in both roles. | Review-ready |
+| 104 | [add-sip-websocket-transport](../openspec/changes/archive/2027-01-02-add-sip-websocket-transport/) | 103 | [RFC 7118 client and server](coverage.md#sip-websocket-extension). Verify transport selection, message boundaries, authentication, directed replies and shutdown in both roles. | Archived |
+
+## Performance investigation
+
+| ID | Change | Needs | Scope and acceptance | Status |
+| --- | --- | --- | --- | --- |
+| 105 | [add-performance-load-harness](../openspec/changes/archive/2027-01-02-add-performance-load-harness/) | 104 | [Measurement design](../openspec/changes/archive/2027-01-02-add-performance-load-harness/design.md). Measure public endpoint workloads across roles, transports, capacity and CPU configurations. Capture local profiles and publish reproducible baseline evidence. [Runbook](performance.md) and [baseline](../openspec/changes/archive/2027-01-02-add-performance-load-harness/evidence.md). | Archived |
+
+
+### Approved performance follow-up
+
+The maintainer approved the production optimization order below. Use the
+archived [baseline](../openspec/changes/archive/2027-01-02-add-performance-load-harness/evidence.md) as the reference for matched
+comparisons.
+
+| ID | Proposed change | Needs | Scope and acceptance | Status |
+| --- | --- | --- | --- | --- |
+| 106 | [optimize-udp-send-admission](../openspec/changes/archive/2027-01-02-optimize-udp-send-admission/) | 105 | Address the confirmed concurrent UDP write admission bottleneck. Preserve counted delivery, ownership, cancellation, inline completion, backpressure and shutdown contracts. Reproduce the occupied-direction errors before and after the change and measure throughput, CPU and allocation cost. | Archived |
+| 107 | [optimize-sip-message-allocations](../openspec/changes/archive/2027-01-02-optimize-sip-message-allocations/) | 106 | Reduce allocations in request and response preparation, including ordered header storage, cloning and temporary fields. Preserve independent ownership, parsing semantics and wire bytes. Compare component benchmarks and end-to-end SIP profiles. | Archived |
+| 108 | [add-parallel-load-generators](../openspec/changes/archive/2027-01-02-add-parallel-load-generators/) | 105 | Extend the harness to distribute offered traffic across multiple independently paced local generator processes and persistent TCP connections. Measure each generator's arrivals, misses, CPU and outcomes, aggregate complete cohort accounting, and repeat TCP capacity sweeps with demonstrated generator headroom. | Archived |
+
+The measurement extension is independent of the production optimization
+sequence. Complete it before making a claim about the target's TCP saturation
+point. Compare one TCP connection, multiple connections on one endpoint,
+and multiple endpoints with a fixed aggregate target resource budget. Start
+with 1, 2 and 4 generator processes, and increase within host limits as
+needed. Preserve the single-generator baseline as a control.

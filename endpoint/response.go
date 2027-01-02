@@ -36,19 +36,31 @@ func (e *Endpoint) NewResponse(in *ReceiveContext, code int, reason string) (*Se
 	if err != nil {
 		return nil, endpointError(op, "", err)
 	}
-	fields, err := collectResponseFields(in.message, code == 100)
+	fields, err := collectResponseFields(in.message)
 	if err != nil {
 		return nil, endpointError(op, "", err)
 	}
 	if code != 100 && !fields.toHasTag {
 		tag := e.responseTag(fields)
-		to, err := appendAddressTag(fields.rows[fields.toIndex], tag[:])
+		to, err := appendAddressTag(fields.to, tag[:])
 		if err != nil {
 			return nil, endpointError(op, "", err)
 		}
-		fields.rows[fields.toIndex] = to
+		fields.to = to
 	}
-	for _, row := range fields.rows {
+	for i := range in.message.HeaderCount() {
+		row, _ := in.message.HeaderAt(i)
+		switch row.Type() {
+		case sip.HeaderVia, sip.HeaderFrom, sip.HeaderTo, sip.HeaderCallID, sip.HeaderCSeq, sip.HeaderRecordRoute:
+		default:
+			// RFC 3261 section 8.2.6.1 preserves Timestamp on 100 Trying.
+			if code != 100 || !bytes.EqualFold(row.WireName(), []byte("Timestamp")) {
+				continue
+			}
+		}
+		if i == fields.toIndex {
+			row = fields.to
+		}
 		if err := message.AppendHeader(row); err != nil {
 			return nil, endpointError(op, "", err)
 		}
@@ -84,7 +96,7 @@ func (t *Transport) validateWebSocketResponse(out *SendContext) error {
 // responseFields borrows the received request during synchronous preparation.
 // AppendHeader acquires independent storage before returning the response.
 type responseFields struct {
-	rows      []sip.Header
+	to        sip.Header
 	from      []byte
 	fromIsTag bool
 	toIndex   int
@@ -95,9 +107,9 @@ type responseFields struct {
 	topVia    *sip.ViaHeader
 }
 
-func collectResponseFields(request *sip.Message, trying bool) (responseFields, error) {
+func collectResponseFields(request *sip.Message) (responseFields, error) {
 	fields := responseFields{toIndex: -1}
-	for i := 0; i < request.HeaderCount(); i++ {
+	for i := range request.HeaderCount() {
 		row, _ := request.HeaderAt(i)
 		switch row.Type() {
 		case sip.HeaderFrom:
@@ -120,7 +132,7 @@ func collectResponseFields(request *sip.Message, trying bool) (responseFields, e
 			if !ok {
 				return responseFields{}, errors.New("invalid To in received SIP request")
 			}
-			fields.toIndex = len(fields.rows)
+			fields.to, fields.toIndex = row, i
 			_, fields.toHasTag = address.Tag()
 		case sip.HeaderCallID:
 			if fields.callID != nil {
@@ -148,13 +160,7 @@ func collectResponseFields(request *sip.Message, trying bool) (responseFields, e
 			if _, ok := row.Address(); !ok {
 				return responseFields{}, errors.New("invalid Record-Route in received SIP request")
 			}
-		default:
-			// RFC 3261 section 8.2.6.1 preserves Timestamp on 100 Trying.
-			if !trying || !bytes.EqualFold(row.WireName(), []byte("Timestamp")) {
-				continue
-			}
 		}
-		fields.rows = append(fields.rows, row)
 	}
 	if len(fields.from) == 0 || fields.toIndex < 0 || len(fields.callID) == 0 ||
 		fields.method.Kind() == sip.MethodInvalid || fields.topVia == nil {
