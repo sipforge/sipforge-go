@@ -3,13 +3,35 @@
 All released versions of SipForge are documented here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## v0.1.0-rc.2 — 2027-01-02
+
+Second public release candidate for application integration and interoperability
+testing.
+
+### Added and improved
 
 - Add SIP over WS and WSS clients and dedicated listeners. Clients can connect
   by WebSocket URL or use SIP URI routing.
+- Admit concurrent prepared UDP sends within the existing socket operation and
+  byte limits while preserving cancellation and deadline ownership.
+- Reduce request and response preparation allocations while preserving message
+  ownership and header order.
+- Add an opt-in local performance harness with resource and profile captures,
+  reproducible comparisons, and independently paced TCP generators. See the
+  [performance runbook](docs/performance.md) and archived measurement evidence.
+
+### Compatibility and scope
+
 - The minimum Go version is 1.26.0. Use keyed `Config` literals when
   migrating and write `sips:host;transport=ws` for secure SIP WebSocket
   location. A SIP URI specifying `transport=wss` now returns a route error.
+- The root and both optional logging modules share the same release version.
+- Local TCP measurements confirmed repeatable 40,000 OPTIONS/s on one
+  connection and 60,000/s on four connections. All 1.2 million scheduled
+  requests at 100,000/s succeeded, but the strict steady-end backlog threshold
+  was exceeded. The absolute target saturation point remains unresolved.
+- Real application integration and interoperability remain the next validation
+  stage.
 
 ## v0.1.0-rc.1 — 2026-12-28
 
